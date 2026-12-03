@@ -9465,8 +9465,8 @@ private lemma yC [Fact (Nat.Prime 3)] : ∃ (Ab Ac : In 2 (ZMod 3))
   · exact inr (inr rfl)
  have kh : c 0 = 0 ∧ c 1 = 0 := by
   rcases v9 (c 0) with h0 | h0 | h0 <;> rcases v9 (c 1) with h1 | h1 | h1 <;>
-   simp only [h0, h1, sq] at fb ⊢
-  · exact ⟨rfl, rfl⟩
+   simp only [h0, h1, sq] at fb
+  · exact ⟨h0, h1⟩
   · exact absurd fb (by
      change (1 : ZMod 3) ≠ 0; exact one_ne_zero)
   · exact absurd fb (by
