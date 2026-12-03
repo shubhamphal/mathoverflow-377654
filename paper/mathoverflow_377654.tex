@@ -1,0 +1,1225 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{microtype}
+\usepackage[hidelinks,bookmarks=false]{hyperref}
+
+\setlist[enumerate]{leftmargin=2.2em,itemsep=2pt,topsep=4pt}
+\setlist[itemize]{leftmargin=1.8em,itemsep=2pt,topsep=4pt}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem*{thmA}{Theorem A}
+\newtheorem*{thmB}{Theorem B}
+\newtheorem*{thmC}{Theorem C}
+\newtheorem*{thmD}{Theorem D}
+\newtheorem*{thmE}{Theorem E}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\lu}{\_\allowbreak}
+\newcommand{\leandecl}[1]{\texttt{#1}}
+
+\title[Monomial Lattice Bases of Commutative Local Frobenius Algebras]{Monomial
+Lattice Bases and Realizable Divisibility Lattices of Commutative Local
+Frobenius Algebras}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 13H10; Secondary 06B05, 06B15, 13E10, 16L60}
+\keywords{Frobenius algebra, Artinian Gorenstein algebra, monomial basis,
+divisibility lattice, binomial ideal, socle degree, Macaulay theorem, finite
+lattice realization}
+
+\begin{document}
+
+\begin{abstract}
+We resolve all parts of MathOverflow question~377654, posed by Mare in
+November~2020, together with the socle-degree heuristic raised by Zach Teitler
+in comment~958116, uniformly over every field $K$ regardless of characteristic
+or cardinality. Let $A = K[x_0, \ldots, x_{n-1}]/I$ be a reduced
+finite-dimensional commutative Frobenius quotient ($n \ge 1$, $I \subseteq J^2$
+where $J = (x_0, \ldots, x_{n-1})$, and $\dim_K \mathrm{soc}(A) = 1$,
+equivalently $A$ is local and $\dim_K \mathrm{Ann}_A(\mathfrak{m}) = 1$). Call
+a monomial $K$-basis $B \subseteq A$ containing $\overline{1}$ and
+$\overline{x_0}, \ldots, \overline{x_{n-1}}$ a \emph{monomial lattice basis} if
+the principal-ideal divisibility order $a \le b \iff a \in Ab$ makes $(B, \le)$
+a lattice.
+
+For Question~1 (existence), we establish the sharp dimension threshold
+$\dim_K A \le 5$: every such quotient with $\dim_K A \le 5$ (including
+non-homogeneous $I \subseteq J^2$) admits a monomial lattice basis, whereas for
+every $d \ge 6$ the two-variable binomial ideal
+$I_d = (x_0^{d-4} - x_1^2, x_0^2 x_1)$ gives a $d$-dimensional Frobenius
+quotient with no monomial lattice basis. Moreover, for every $n \ge 2$ the
+$(9 \cdot 2^{n-2})$-dimensional complete intersection
+$K[x_0, \ldots, x_{n-1}]/J_n$ built from $J_2 = (x_0 x_1^2, x_0^3 - x_1^3)$
+admits no unrestricted monomial lattice basis under principal-ideal,
+monomial-multiple, or scalar-monomial divisibility and no raw exponent lattice
+basis, and in terms of generator count $n$ and socle degree $s$ a monomial
+lattice basis is guaranteed if and only if $n = 1$ or $s = 2$ (realizing $M_n$
+at $s = 2$ for every $n \ge 2$, refuting Teitler's $s \ge n$ heuristic, and
+failing on an explicit $(n + s + 1)$-dimensional quotient of socle degree $s$
+for all $n \ge 2$, $s \ge 3$).
+
+For Question~2a (realizable lattices), we prove that every realizable lattice
+is coatomic of size at least $2$, satisfies the \emph{exclusive-coatom chain
+law}, and belongs to a class closed under finite direct products. We classify
+all $24$ finite lattices with $2 \le |L| \le 6$: over every field $K$, exactly
+$18$ are realizable (already by $\{-1, 1\}$-coefficient ideals), revealing
+non-closure under order duality. At $|L| = 7$, the stacked diamond
+$B_2 \circ B_2$ satisfies the exclusive-coatom chain law yet is non-realizable
+over every field $K$ by a Macaulay persistence obstruction, while at $|L| = 8$
+a non-homogeneous $\{-1, 1\}$-coefficient ideal realizes a lattice with $4$
+atoms and $3$ coatoms. For Question~2b (non-determination), over every field
+$K$ and every $m \ge 1$ we construct $m + 1$ pairwise ring-non-isomorphic
+$6^m$-dimensional $\{-1, 1\}$-coefficient Frobenius quotients sharing the
+lattice $(C_3 \times C_2)^m$, and prove uniqueness for $\dim_K A \le 3$ versus
+non-uniqueness at $\dim_K A = 4$ over $\mathbb{F}_2$ and $\mathbb{F}_3$. All
+results are formally verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and Statement of Main Results}\label{sec:intro}
+
+\subsection{The problem of Mare}\label{subsec:problem}
+
+Let $K$ be a field, let $n \ge 1$ be an integer, and let $P_n = K[x_0, \ldots, x_{n-1}]$ be the polynomial ring in $n$ variables with homogeneous augmentation ideal
+
+\[
+  J = (x_0, \ldots, x_{n-1}) \subseteq P_n.
+\]
+
+Given an ideal $I \subseteq J^2$ such that the quotient $A = P_n/I$ is finite-dimensional over $K$, recall that a finite-dimensional commutative $K$-algebra $A$ is a \emph{Frobenius algebra} if $A$ is isomorphic to its $K$-linear dual $A^* = \mathrm{Hom}_K(A, K)$ as an $A$-module (see Lam \cite[Section 16B]{Lam99}). When $A = P_n/I$ with $I \subseteq J^2$, $A$ is automatically a commutative Artinian local ring with unique maximal ideal $\mathfrak{m} = J/I$ and residue field $A/\mathfrak{m} \cong K$, so the Frobenius condition is equivalent to the Gorenstein condition $\dim_K \mathrm{soc}(A) = 1$, where
+
+\[
+  \mathrm{soc}(A) = \sum \{ N \subseteq A : N \text{ is a minimal nonzero ideal of } A \} = \mathrm{Ann}_A(\mathfrak{m})
+\]
+
+(Bass \cite{Bas63}; Bruns and Herzog \cite[Chapter 3]{BH98}; Eisenbud \cite[Section 21.2]{Eis95}). Throughout this paper we call an ideal $I \subseteq P_n$ (and its quotient $A = P_n/I$) a \emph{reduced Frobenius quotient} if $n \ge 1$, $I \subseteq J^2$, $\dim_K A < \infty$, and $\dim_K \mathrm{soc}(A) = 1$. Since $I \subseteq J^2$, the images of $x_0, \ldots, x_{n-1}$ form a minimal generating set of $\mathfrak{m}$, so $n = \dim_K(\mathfrak{m}/\mathfrak{m}^2)$ is the embedding dimension of $A$, and in particular $\dim_K A \ge n + 1 \ge 2$.
+
+A subset $B \subseteq A$ is called a \emph{monomial $K$-basis} of $A = P_n/I$ if $B$ is a $K$-vector-space basis of $A$ such that every element of $B$ is the coset $\overline{x^e} = x^e + I$ of some monomial $x^e = x_0^{e_0} \cdots x_{n-1}^{e_{n-1}}$ ($e \in \mathbb{N}^n$), and $B$ contains $\overline{1}$ as well as $\overline{x_0}, \ldots, \overline{x_{n-1}}$. Endow $A$ with the principal-ideal divisibility preorder
+
+\[
+  a \le b \iff a \in Ab \iff \exists\, r \in A,\ a = rb.
+\]
+
+In any commutative local ring $A$, two elements satisfy $a \le b$ and $b \le a$ if and only if they are unit multiples of one another ($a = u b$ with $u \in A^\times$); whenever $B$ is adapted to the $\mathfrak{m}$-adic filtration (in particular, for every homogeneous ideal $I$), the restriction of $\le$ to $B$ is automatically antisymmetric (Lemma~\ref{lem:filt}(4)), and in general antisymmetry is included in the lattice requirement on $(B, \le)$. Under $\le$, the identity $\overline{1}$ is the unique maximum element $\top$ of $B$, the generators $\overline{x_0}, \ldots, \overline{x_{n-1}}$ are the coatoms (immediately covered by $\overline{1}$), and any nonzero socle element in $B$ is the unique minimum element $\bot$ (since $\mathrm{soc}(A)$ is contained in every nonzero ideal of $A$).
+
+In MathOverflow question 377654 \cite{Mar20} (asked November 28, 2020), Mare illustrated this construction on three two-variable examples:
+\begin{enumerate}[label=(\arabic*)]
+\item $K[x_0, x_1]/(x_0^{n_0}, x_1^{n_1})$ ($n_0, n_1 \ge 2$), with standard monomial basis $\{\overline{x_0^i x_1^j} : 0 \le i < n_0,\ 0 \le j < n_1\}$, forming the direct product of chains $C_{n_0} \times C_{n_1}$ (and in particular the Boolean lattice $B_2 = C_2 \times C_2$ for $n_0 = n_1 = 2$);
+\item $K[x_0, x_1]/(x_0^2 - x_1^2, x_0 x_1)$, with basis $\{\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_0^2}\}$, also forming the $4$-element diamond $B_2 \cong M_2$;
+\item $K[x_0, x_1]/(x_0^3 - x_1^2, x_0 x_1)$, with basis $\{\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_0^2}, \overline{x_0^3}\}$, forming the non-modular $5$-element pentagon lattice $N_5$ (since $\overline{x_0^3} = \overline{x_1^2} \in A\overline{x_1}$ lies below both $\overline{x_0^2} < \overline{x_0}$ and $\overline{x_1}$).
+
+\end{enumerate}
+Motivated by these examples, Mare posed the following questions (originally stated with the fields $\mathbb{F}_2$ and $\mathbb{F}_3$ emphasized, and naturally extending to any field $K$):
+
+\begin{itemize}
+\item \textbf{Question 1 (existence).} Determine whether every reduced finite-dimensional commutative Frobenius quotient $A = K[x_0, \ldots, x_{n-1}]/I$ (in particular for $K = \mathbb{F}_2$ or $K = \mathbb{F}_3$, or for ideals with coefficients in $\{-1, 1\}$) admits a monomial $K$-basis $B$ containing $\overline{1}$ and $\overline{x_0}, \ldots, \overline{x_{n-1}}$ such that $(B, \le)$ is a lattice.
+\item \textbf{Question 2a (realizable lattices).} Characterize the finite lattices appearing (up to order isomorphism) as $(B, \le)$ for a monomial lattice basis $B$ of a reduced Frobenius quotient $A = K[x_0, \ldots, x_{n-1}]/I$.
+\item \textbf{Question 2b (determination of the algebra).} Determine the extent to which the lattice $(B, \le)$ determines the Frobenius algebra $A$ up to isomorphism, both over small fields such as $\mathbb{F}_2$ and $\mathbb{F}_3$ and over an arbitrary field $K$.
+
+\end{itemize}
+In comment 958116 on \cite{Mar20}, Zach Teitler observed for homogeneous quotients that if $A$ has embedding dimension $n$ and socle degree $s$ (meaning $\mathfrak{m}^s \ne 0$ and $\mathfrak{m}^{s+1} = 0$), one might expect by analogy with the complete intersection $K[x_0, \ldots, x_{n-1}]/(x_0^2, \ldots, x_{n-1}^2)$ (which has $s = n$) that $s \ge n$ is needed, and asked in particular whether $s = 2$ with $n \ge 3$ already yields counterexamples to Question 1.
+
+When $I$ itself is a \emph{monomial} ideal, a classical note of Beintema \cite{Bei93} shows that $P_n/I$ is Gorenstein if and only if $I = (x_0^{a_0}, \ldots, x_{n-1}^{a_{n-1}})$ is a monomial complete intersection, in which case the unique monomial basis forms the distributive product of chains $C_{a_0} \times \cdots \times C_{a_{n-1}}$ (see also Agnarsson and Epstein \cite{AE25} for order-theoretic properties of monomial and Gorenstein ideals, and Eisenbud and Sturmfels \cite{ES96} for general binomial ideals). Once non-monomial binomial and trinomial relations are allowed, non-distributive and even non-modular lattices such as $M_n$ and $N_5$ arise immediately, and neither the existence of a monomial lattice basis nor the class of realizable finite lattices had previously been determined.
+
+\subsection{Summary of main results}\label{subsec:main}
+
+A striking feature of the entire theory is that every counterexample, every realizable lattice of size at most $6$, every obstruction witness, and every infinite family of non-isomorphic algebras sharing a lattice can be realized by ideals generated by polynomials whose nonzero coefficients all lie in $\{-1, 1\}$ (termed \emph{unit-coefficient ideals} below, \leandecl{IsUnitCoeffIdeal}). Consequently, every main theorem (except the small-field uniqueness failure in dimension $4$, which necessarily depends on $|K|$) holds uniformly over \emph{every} field $K$, independent of characteristic and cardinality.
+
+Say that an ideal $I \subseteq P_n$ is a \emph{unit-coefficient ideal} if there exists a generating set $G \subseteq P_n$ with $I = (G)$ such that every $p \in G$ lies in $J^2$ and has all nonzero monomial coefficients in $\{1, -1\} \subseteq K$. Say that a reduced Frobenius quotient $A = P_n/I$ has \emph{socle degree} $s \ge 1$ (\leandecl{HasSocleDegree}) if $\mathfrak{m}^s \ne 0$ and $\mathfrak{m}^{s+1} = 0$ (where $\mathfrak{m} = J/I$, denoted \leandecl{maxIdealQuot}), and call a $K$-linear functional $\lambda : A \to K$ a \emph{Frobenius linear form} (\leandecl{IsFrobeniusLinearForm}) if its kernel contains no nonzero ideal (equivalently, for every $0 \ne a \in A$ there exists $b \in A$ with $\lambda(ab) \ne 0$).
+
+Our results divide into five parts.
+
+\begin{thmA}[Local Frobenius characterization and sharp dimension threshold; Sections~\ref{sec:local}--\ref{sec:sharp}]
+Let $K$ be any field.
+\begin{enumerate}[label=(\arabic*)]
+\item (\leandecl{isFrobeniusQuotient\lu iff\lu local\lu frobenius}) Under $n \ge 1$, $I \subseteq J^2$, and $\dim_K A < \infty$, the quotient $A = P_n/I$ satisfies \leandecl{IsFrobeniusQuotient} ($\dim_K \mathrm{soc}(A) = 1$) if and only if $A$ is a local ring admitting a nondegenerate $K$-linear Frobenius form $\lambda : A \to K$ (equivalently, $A$ is local with unique maximal ideal $\mathfrak{m} = J/I$ and $\dim_K \mathrm{Ann}_A(\mathfrak{m}) = 1$).
+\item (Positive regime; Section~\ref{sec:pos}) Every reduced Frobenius quotient $A = P_n/I$ over $K$ with $n = 1$, or with socle degree $2$ (for arbitrary $n \ge 1$, yielding $C_3$ for $n = 1$ and the length-$2$ modular diamond $M_n$ for $n \ge 2$), or with $\dim_K A \le 5$ (including non-homogeneous $I \subseteq J^2$) admits a monomial lattice basis.
+\item (\leandecl{exists\lu unitCoeff\lu counterexample\lu of\lu six\lu le}) For every integer $d \ge 6$, the unit-coefficient binomial ideal
+   \[
+  I_d = (x_0^{d-4} - x_1^2,\ x_0^2 x_1) \subseteq K[x_0, x_1]
+\]
+   defines a reduced Frobenius quotient of $K$-dimension $d$ that admits no monomial lattice basis.
+\item (\leandecl{sharp\lu dimension\lu threshold}, \leandecl{not\lu mathoverflow\lu 377654}) For every field $K$ and every integer $d \ge 2$, every $d$-dimensional reduced Frobenius quotient over $K$ has a monomial lattice basis if and only if $d \le 5$. In particular, Question 1 of \cite{Mar20} has a negative answer over both $\mathbb{F}_2$ and $\mathbb{F}_3$ (and over every field $K$).
+\end{enumerate}
+\end{thmA}
+
+\begin{thmB}[Simultaneous failure of all four divisibility orders and sharp $(n, s)$ threshold; Section~\ref{sec:allorders}]
+Let $K$ be any field.
+\begin{enumerate}[label=(\arabic*)]
+\item (\leandecl{no\lu lattice\lu basis\lu all\lu orders}) Consider the four natural divisibility relations on a monomial basis $B$ of $A = P_n/I$: principal-ideal divisibility \leandecl{divLe} ($a \in Ab$), monomial-multiple divisibility \leandecl{monDivLe} ($a = \overline{x^u} b$ for some $u \in \mathbb{N}^n$), scalar-monomial divisibility \leandecl{scalarMonDivLe} ($a = c\,\overline{x^u} b$ for some $c \in K^\times$, $u \in \mathbb{N}^n$), and raw exponent divisibility (\leandecl{HasRawMonomialLatticeBasis}: $e \le d$ coordinatewise on an exponent set $S \subseteq \mathbb{N}^n$ containing $0$ and the standard basis vectors $\varepsilon_0, \ldots, \varepsilon_{n-1}$ whose monomial cosets form a $K$-basis). For every $n \ge 2$, the unit-coefficient binomial ideal
+   \[
+  J_n = (x_0 x_1^2,\ x_0^3 - x_1^3,\ x_2^2,\ \ldots,\ x_{n-1}^2) \subseteq K[x_0, \ldots, x_{n-1}]
+\]
+   defines a reduced Frobenius quotient of dimension $9 \cdot 2^{n-2}$ such that no unrestricted monomial $K$-basis $B$ (\leandecl{IsUnrestrictedMonomialKBasis}, not even required to contain $\overline{1}$ or $\overline{x_i}$) forms a lattice under \leandecl{divLe}, \leandecl{monDivLe}, or \leandecl{scalarMonDivLe}, and $P_n/J_n$ fails \leandecl{HasRawMonomialLatticeBasis} (no exponent set $S \subseteq \mathbb{N}^n$ containing $0$ and $\varepsilon_0, \ldots, \varepsilon_{n-1}$, and indeed no exponent lift of any $K$-basis at all, forms a lattice under coordinatewise exponent divisibility).
+\item (\leandecl{sharp\lu socle\lu degree\lu and\lu generators}) Across all generator counts $n \ge 1$ and socle degrees $s \ge 1$ (noting that $s = 1$ implies $\mathfrak{m}^2 = 0$, hence $\dim_K \mathrm{soc}(A) = n$, which occurs only for $n = 1$):
+\begin{itemize}
+\item For $n = 1$, every reduced Frobenius quotient over $K$ admits a monomial lattice basis (the chain $C_d$ on $K[x_0]/(x_0^d)$).
+\item For every $n \ge 1$ and $s = 2$, every reduced Frobenius quotient over $K$ of socle degree $2$ admits a monomial lattice basis, and the unit-coefficient ideal
+     \[
+  D_n = \bigl(\{x_i^2 - x_0^2 : 1 \le i < n\} \cup \{x_i x_j : 0 \le i < j < n\}\bigr) \subseteq P_n
+\]
+     is a reduced Frobenius quotient of dimension $n + 2$ and socle degree $2$ admitting a monomial lattice basis isomorphic to the length-$2$ diamond $M_n$ (for $n = 1$, $C_3$), refuting Teitler's heuristic in \cite[comment 958116]{Mar20} for every $n \ge 3$.
+\item For every $n \ge 2$ and every $s \ge 3$, the unit-coefficient binomial ideal
+     \[
+  G_{n, s} = \bigl(x_0^{s-1} - x_1^2,\ x_0^2 x_1\bigr) + \bigl(x_i^2 - x_0^s : 2 \le i < n\bigr) + \bigl(x_i x_j : 0 \le i \ne j < n,\ i \ge 2\bigr)
+\]
+     is a reduced Frobenius quotient of dimension $n + s + 1$ and socle degree $s$ such that no unrestricted monomial $K$-basis forms a lattice under \leandecl{divLe}, \leandecl{monDivLe}, or \leandecl{scalarMonDivLe}.
+\end{itemize}
+\end{enumerate}
+\end{thmB}
+
+\begin{thmC}[Structural laws and complete classification of realizable lattices of size $\le 6$; Section~\ref{sec:real}]
+\emph{Call a finite poset (or lattice) $L$ }realizable\emph{ over $K$ (\leandecl{IsRealizableLattice}) if $L$ is order-isomorphic to $(B, \le)$ for a monomial lattice basis $B$ of some reduced Frobenius quotient over $K$, and }unit-coefficient realizable\emph{ (\leandecl{IsUnitCoeffRealizableLattice}) if the ideal may be chosen unit-coefficient. Let $K$ be any field.}
+\begin{enumerate}[label=(\arabic*)]
+\item (\leandecl{exclusiveCoatom\lu isChain\lu of\lu realizable}) Every realizable finite lattice $L$ satisfies $|L| \ge 2$, is coatomic (every $x < \top$ lies below some coatom $c \lessdot \top$), and obeys the \textbf{exclusive-coatom chain law}: for every coatom $c \lessdot \top$, the exclusive lower set
+   \[
+  E(c) = \{ x \in L : x \le c \text{ and } \forall\, c' \lessdot \top,\ x \le c' \implies c' = c \}
+\]
+   is linearly ordered.
+\item (\leandecl{realizable\lu prod}) If $L_1$ and $L_2$ are realizable (respectively, unit-coefficient realizable) over $K$, then so is the direct product $L_1 \times L_2$ (via the decoupled sum ideal $I_1 + I_2$ in $K[x_0, \ldots, x_{n_1 + n_2 - 1}]$, modeling $A_1 \otimes_K A_2$).
+\item (\leandecl{realizable\lu lattice\lu iff\lu of\lu card\lu le\lu six}) For every finite lattice $L$ with $|L| \le 6$, the following are equivalent:
+\begin{itemize}
+\item (i) $L$ is unit-coefficient realizable over $K$;
+\item (ii) $L$ is realizable over $K$;
+\item (iii) $|L| \ge 2$, $L$ is coatomic, and $E(c)$ is a chain for every coatom $c \lessdot \top$.
+   Among the $1 + 1 + 2 + 5 + 15 = 24$ isomorphism types of lattices with $2 \le |L| \le 6$, exactly $1 + 1 + 2 + 4 + 10 = 18$ are realizable over every field $K$, and the remaining $6$ are realizable over no field.
+\end{itemize}
+\item (\leandecl{exists\lu realizable\lu orderDual\lu not\lu realizable}) There exists a $6$-element lattice $L$ (namely $\mathbf{1} \oplus N_5$, realized by $(x_0 x_1 - x_0^3, x_1^2)$) that is unit-coefficient realizable over every field $K$, while its order dual $L^{\mathrm{op}} \cong N_5 \oplus \mathbf{1}$ (obtained by adjoining a new top element above $N_5$) violates the exclusive-coatom chain law at its unique coatom and hence is not realizable over any field $K$.
+\end{enumerate}
+\end{thmC}
+
+\begin{thmD}[Beyond size $6$: Macaulay obstruction at $|L| = 7$ and atom excess at $|L| = 8$; Section~\ref{sec:beyond}]
+Let $K$ be any field.
+\begin{enumerate}[label=(\arabic*)]
+\item (\leandecl{not\lu realizable\lu stacked\lu diamond}) The $7$-element stacked diamond $L_7 = B_2 \circ B_2$ (elements $\top > c_0, c_1 > m > a_0, a_1 > \bot$, obtained by identifying the bottom of one copy of $B_2$ with the top of another) is coatomic of size $7$ and satisfies the exclusive-coatom chain law ($E(c_i) = \{c_i\}$ for $i = 0, 1$), yet is \textbf{not} realizable over any field $K$. Thus the necessary conditions of Theorem~C(3) cease to be sufficient at $|L| = 7$, which is the smallest possible cardinality.
+\item (\leandecl{exists\lu realizable\lu more\lu atoms\lu than\lu coatoms}) The non-homogeneous unit-coefficient ideal
+   \[
+  I_8 = (x_0 x_1 - x_0^2 - x_0 x_2,\ x_1^2 - x_0^2 - x_0 x_2,\ x_1 x_2,\ x_0^3,\ x_2^3) \subseteq K[x_0, x_1, x_2]
+\]
+   defines an $8$-dimensional reduced Frobenius quotient with monomial lattice basis
+   \[
+  B_8 = \{\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_2}, \overline{x_0^2}, \overline{x_0 x_2}, \overline{x_2^2}, \overline{x_0^2 x_2}\}
+\]
+   forming a bounded lattice with \textbf{$4$ atoms} ($\overline{x_1}, \overline{x_0^2}, \overline{x_0 x_2}, \overline{x_2^2}$, all covering the socle $\bot = \overline{x_0^2 x_2}$) and only \textbf{$3$ coatoms} ($\overline{x_0}, \overline{x_1}, \overline{x_2}$, covered by $\top = \overline{1}$). In particular, a realizable lattice need not satisfy $|\mathrm{Atoms}(L)| \le |\mathrm{Coatoms}(L)|$.
+\end{enumerate}
+\end{thmD}
+
+\begin{thmE}[Non-determination and small-field sharpness; Section~\ref{sec:nondet}]\leavevmode
+\begin{enumerate}[label=(\arabic*)]
+\item (\leandecl{exists\lu nonisomorphic\lu same\lu lattice\lu family}) For every field $K$ and every integer $m \ge 1$, the $m + 1$ unit-coefficient ideals
+   \[
+  \mathcal{I}_{m, k} = \sum_{r=0}^{k-1} (x_{2r}^3, x_{2r+1}^2) + \sum_{r=k}^{m-1} (x_{2r}^3, x_{2r+1}^2 - x_{2r} x_{2r+1}) \subseteq P_{2m} \quad (0 \le k \le m)
+\]
+   define reduced Frobenius quotients $A_{m, k} = P_{2m}/\mathcal{I}_{m, k}$ of dimension $6^m$ such that all $m + 1$ algebras admit monomial lattice bases pairwise order-isomorphic to $(C_3 \times C_2)^m$, yet $A_{m, k} \not\cong A_{m, \ell}$ as abstract unital rings whenever $k \ne \ell$.
+\item (\leandecl{sharp\lu determination\lu threshold\lu small\lu fields})
+\begin{itemize}
+\item (a) Over every field $K$, if $A_1 = P_{n_1}/I_1$ and $A_2 = P_{n_2}/I_2$ are reduced Frobenius quotients with $\dim_K A_1 = \dim_K A_2 \le 3$, then $A_1 \cong A_2$ as $K$-algebras (both being isomorphic to $K[t]/(t^d)$ for $d = \dim_K A_i \in \{2, 3\}$).
+\item (b) Over $K = \mathbb{F}_2$, the two $4$-dimensional unit-coefficient ideals $(x_0^2, x_1^2)$ and $(x_0^2 - x_0 x_1, x_1^2)$ in $\mathbb{F}_2[x_0, x_1]$ both have monomial lattice basis isomorphic to $B_2$ and are non-isomorphic as unital rings.
+\item (c) Over $K = \mathbb{F}_3$, the two $4$-dimensional unit-coefficient ideals $(x_1^2 - x_0^2, x_0 x_1)$ and $(x_0^2 + x_1^2, x_0 x_1)$ in $\mathbb{F}_3[x_0, x_1]$ both have monomial lattice basis isomorphic to $B_2$ and are non-isomorphic as unital rings. (By contrast, over an algebraically closed field $K$ of characteristic different from $2$, the unique $4$-dimensional local Gorenstein algebras are $K[t]/(t^4)$ with lattice $C_4$ and $K[x_0, x_1]/(x_0 x_1, x_0^2 - x_1^2) \cong K[x_0, x_1]/(x_0^2, x_1^2)$ with lattice $B_2$; see Poonen \cite[Table 1]{Poo08}.)
+\end{itemize}
+\end{enumerate}
+\end{thmE}
+
+\section{Local Frobenius Characterization and Basic Structure}\label{sec:local}
+
+Throughout Sections~\ref{sec:local}--\ref{sec:nondet}, $K$ denotes an arbitrary field, $n \ge 1$ is an integer, $P_n = K[x_0, \ldots, x_{n-1}]$, and $J = (x_0, \ldots, x_{n-1}) \subseteq P_n$ is the augmentation ideal (\leandecl{augIdeal}). For an ideal $I \subseteq P_n$ we write $A = P_n/I$, $\pi : P_n \to A$ for the quotient map, $\overline{p} = \pi(p)$, and $\mathfrak{m} = \pi(J) = (\overline{x_0}, \ldots, \overline{x_{n-1}}) \subseteq A$ (\leandecl{maxIdealQuot}).
+
+\begin{lemma}[Local structure and augmentation splitting]\label{lem:local}
+Let $I \subseteq J$ be an ideal with $\dim_K A < \infty$.
+\begin{enumerate}[label=(\arabic*)]
+\item Evaluation at $0$, $p \mapsto p(0)$, descends to a surjective $K$-algebra homomorphism $\varepsilon : A \to K$ with $\ker(\varepsilon) = \mathfrak{m}$, giving the $K$-linear direct-sum decomposition $A = K \cdot \overline{1} \oplus \mathfrak{m}$: every $a \in A$ decomposes uniquely as $a = \varepsilon(a)\,\overline{1} + m$ with $m \in \mathfrak{m}$.
+\item $A$ is a local ring if and only if $\mathfrak{m}$ is nilpotent ($\mathfrak{m}^N = 0$ for some $N \ge 1$); in that case $\mathfrak{m}$ is the unique maximal ideal of $A$ and $A^\times = A \setminus \mathfrak{m} = \{ c\,\overline{1} + m : c \in K^\times,\ m \in \mathfrak{m} \}$.
+\item When $A$ is local, the socle $\mathrm{soc}(A) = \sum \{ N \subseteq A : N \text{ is a minimal nonzero ideal} \}$ (\leandecl{ringSocle}) coincides with $\mathrm{Ann}_A(\mathfrak{m}) = \{ a \in A : \mathfrak{m} a = 0 \}$, and every nonzero ideal $U \subseteq A$ satisfies $U \cap \mathrm{soc}(A) \ne 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Every $p \in P_n$ satisfies $p - p(0) \in J$, and $I \subseteq J \subseteq \ker(\mathrm{ev}_0)$, so $\mathrm{ev}_0$ factors through $\varepsilon : A \to K$ with $\ker(\varepsilon) = \mathfrak{m}$ and $\varepsilon(\overline{1}) = 1$.
+
+(2) Assume in addition that $A$ is local (as holds for every reduced Frobenius quotient by Proposition~\ref{prop:frob} below). Since $A/\mathfrak{m} \cong K$ is a field, $\mathfrak{m}$ is maximal and hence is the unique maximal ideal (and Jacobson radical) of $A$. Because $\dim_K A < \infty$, the descending chain $A \supseteq \mathfrak{m} \supseteq \mathfrak{m}^2 \supseteq \cdots$ stabilizes at some $N \ge 1$ with $\mathfrak{m}^N = \mathfrak{m} \cdot \mathfrak{m}^N$; since $\mathfrak{m}^N$ is finitely generated, Nakayama's lemma gives $\mathfrak{m}^N = 0$. Conversely, whenever $\mathfrak{m}^N = 0$, every $a \in A \setminus \mathfrak{m}$ has the form $a = c\,\overline{1} + m$ with $c \in K^\times$ and $m \in \mathfrak{m}$, and putting $w = -c^{-1} m \in \mathfrak{m}$ gives $w^N = 0$ and $a \cdot c^{-1} \sum_{j=0}^{N-1} w^j = 1 - w^N = 1$, so $A^\times = A \setminus \mathfrak{m}$ and $A$ is local with unique maximal ideal $\mathfrak{m}$.
+
+(3) If $N$ is a minimal nonzero ideal of $A$, then $\mathfrak{m} N \subseteq N$; if $\mathfrak{m} N = N$, then $N = \mathfrak{m}^N N = 0$, a contradiction, so $\mathfrak{m} N = 0$ and $N \subseteq \mathrm{Ann}_A(\mathfrak{m})$. Conversely, for any $0 \ne a \in \mathrm{Ann}_A(\mathfrak{m})$, the decomposition $A = K \cdot \overline{1} \oplus \mathfrak{m}$ gives $Aa = K a$, which is $1$-dimensional over $K$ and hence a minimal nonzero ideal of $A$. Thus $\mathrm{soc}(A) = \mathrm{Ann}_A(\mathfrak{m})$. Finally, for any nonzero ideal $U \subseteq A$, let $k \ge 0$ be largest such that $\mathfrak{m}^k U \ne 0$ (such $k < N$ exists since $\mathfrak{m}^0 U = U \ne 0$ and $\mathfrak{m}^N U = 0$); any nonzero element of $\mathfrak{m}^k U$ lies in $U \cap \mathrm{Ann}_A(\mathfrak{m}) = U \cap \mathrm{soc}(A)$.
+\end{proof}
+
+Note that $I \subseteq J^2$ and $\dim_K(P_n/I) < \infty$ alone do \emph{not} force $P_n/I$ to be local (for instance $K[x_0]/(x_0^2 - x_0^3) \cong K[x_0]/(x_0^2) \times K$ has $(x_0^2 - x_0^3) \subseteq (x_0)^2$, dimension $3$, and two maximal ideals $(x_0)$ and $(1 - x_0)$, with $2$-dimensional socle). The condition $\dim_K \mathrm{soc}(A) = 1$ rules out every non-local factor automatically:
+
+\begin{proposition}[\leandecl{isFrobeniusQuotient\lu iff\lu local\lu frobenius}]\label{prop:frob}
+Let $K$ be a field, $n \ge 1$, and $I \subseteq J^2$ an ideal with $\dim_K A < \infty$ ($A = P_n/I$). The following are equivalent:
+\begin{enumerate}[label=(\arabic*)]
+\item $I$ is a reduced Frobenius quotient (\leandecl{IsFrobeniusQuotient}), i.e., $\dim_K \mathrm{soc}(A) = 1$;
+\item $A$ is a local ring (with unique maximal ideal $\mathfrak{m} = J/I$) and $\dim_K \mathrm{Ann}_A(\mathfrak{m}) = 1$;
+\item $A$ is a local ring and admits a nondegenerate $K$-linear Frobenius form $\lambda : A \to K$ (predicate \leandecl{IsFrobeniusLinearForm}), meaning that for every $0 \ne a \in A$ there exists $b \in A$ with $\lambda(ab) \ne 0$ (equivalently, $\ker(\lambda)$ contains no nonzero ideal of $A$, or the bilinear map $(a, b) \mapsto \lambda(ab)$ induces an $A$-module isomorphism $A \xrightarrow{\sim} \mathrm{Hom}_K(A, K)$).
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) $\implies$ (2): Since $\dim_K A < \infty$, $A$ is Artinian, with finite set of maximal ideals $\mathrm{Max}(A)$ containing $\mathfrak{m}$ (as $A/\mathfrak{m} \cong K$). For every maximal ideal $\mathfrak{p} \in \mathrm{Max}(A)$, the annihilator $\mathrm{Ann}_A(\mathfrak{p})$ is nonzero: if $\mathrm{Max}(A) = \{\mathfrak{p}_1, \ldots, \mathfrak{p}_r\}$, the Jacobson radical $R = \bigcap_{i=1}^r \mathfrak{p}_i$ is nilpotent ($R^t = 0$), so $\mathfrak{p}_1^t \cdots \mathfrak{p}_r^t = 0$, while for any fixed $j$ the product $W_j = \prod_{i \ne j} \mathfrak{p}_i^t$ is nonzero (otherwise $\mathfrak{p}_i \subseteq \mathfrak{p}_j$ for some $i \ne j$); taking the largest $k \ge 0$ with $\mathfrak{p}_j^k W_j \ne 0$ yields $0 \ne s_j \in \mathrm{Ann}_A(\mathfrak{p}_j)$. Since $A s_j \cong A/\mathfrak{p}_j$ is a simple $A$-module, $A s_j$ is a minimal nonzero ideal, so $s_j \in \mathrm{soc}(A) \setminus \{0\}$. If there were a maximal ideal $\mathfrak{n} \ne \mathfrak{m}$, picking $0 \ne s_1 \in \mathrm{Ann}_A(\mathfrak{m})$ and $0 \ne s_2 \in \mathrm{Ann}_A(\mathfrak{n})$ would give two nonzero $K$-subspaces $A s_1, A s_2 \subseteq \mathrm{soc}(A)$ with $A s_1 \cap A s_2 = 0$ (writing $1 = u + v$ with $u \in \mathfrak{m}$, $v \in \mathfrak{n}$, any $z \in \mathrm{Ann}_A(\mathfrak{m}) \cap \mathrm{Ann}_A(\mathfrak{n})$ satisfies $z = uz + vz = 0$), forcing $\dim_K \mathrm{soc}(A) \ge 2$, a contradiction. Thus $\mathrm{Max}(A) = \{\mathfrak{m}\}$, $A$ is local, and Lemma~\ref{lem:local}(3) gives $\mathrm{Ann}_A(\mathfrak{m}) = \mathrm{soc}(A)$ of dimension $1$.
+
+(2) $\implies$ (3): Write $\mathrm{Ann}_A(\mathfrak{m}) = \mathrm{soc}(A) = K s_0$ ($s_0 \ne 0$) and extend $\{s_0\}$ to a $K$-basis of $A$, defining $\lambda : A \to K$ as the $s_0$-coordinate functional (so $\lambda(s_0) = 1$). For any $0 \ne a \in A$, Lemma~\ref{lem:local}(3) gives $0 \ne t \in Aa \cap \mathrm{soc}(A)$; write $t = ab = c s_0$ with $c \in K^\times$. Then $\lambda(ab) = c \ne 0$, so $\lambda$ is a Frobenius linear form.
+
+(3) $\implies$ (1): Let $A$ be local (hence with unique maximal ideal $\mathfrak{m}$ and $\mathrm{soc}(A) = \mathrm{Ann}_A(\mathfrak{m})$ by Lemma~\ref{lem:local}(2)--(3)) and let $\lambda : A \to K$ be a Frobenius linear form. Since $A \ne 0$, Lemma~\ref{lem:local}(3) applied to $U = A$ shows $\mathrm{soc}(A) \ne 0$, so $\dim_K \mathrm{soc}(A) \ge 1$. On the other hand, the restriction $\lambda|_{\mathrm{soc}(A)} : \mathrm{soc}(A) \to K$ is injective: if $0 \ne s \in \mathrm{soc}(A)$ had $\lambda(s) = 0$, then for every $b = c\,\overline{1} + m \in A$ ($c \in K$, $m \in \mathfrak{m}$) we would have $sb = c s$ (as $ms = 0$) and $\lambda(sb) = c\,\lambda(s) = 0$, contradicting nondegeneracy of $\lambda$. Thus $\dim_K \mathrm{soc}(A) \le \dim_K K = 1$, whence $\dim_K \mathrm{soc}(A) = 1$.
+\end{proof}
+
+We next record the fundamental embedding-dimension, filtration, and partial-order lemmas used throughout the paper.
+
+\begin{lemma}[Generators, filtration, socle, and antisymmetry]\label{lem:filt}
+Let $I \subseteq P_n$ be a reduced Frobenius quotient with $A = P_n/I$, $\mathfrak{m} = J/I$, and $\mathrm{soc}(A) = K s_0$ ($s_0 \ne 0$).
+\begin{enumerate}[label=(\arabic*)]
+\item (Linear independence modulo $\mathfrak{m}^2$) The images of $\overline{x_0}, \ldots, \overline{x_{n-1}}$ form a $K$-basis of $\mathfrak{m}/\mathfrak{m}^2$. Consequently $\overline{1}, \overline{x_0}, \ldots, \overline{x_{n-1}}$ are $K$-linearly independent modulo $\mathfrak{m}^2$, and
+   \[
+  \dim_K A = 1 + n + \dim_K(\mathfrak{m}^2).
+\]
+\item (Monomial spanning of filtration steps) For every $k \ge 1$, $\mathfrak{m}^k$ is spanned over $K$ by $\{\overline{x^e} : |e| \ge k\}$ (where $|e| = \sum_{i=0}^{n-1} e_i$), and $\mathfrak{m}^k = K\text{-}\mathrm{span}\{\overline{x^e} : |e| = k\} + \mathfrak{m}^{k+1}$. If $\mathfrak{m}^k \ne 0$, then $\mathfrak{m}^{k+1} \subsetneq \mathfrak{m}^k$, $\dim_K \mathfrak{m}^{k+1} < \dim_K \mathfrak{m}^k$, and there exists $e \in \mathbb{N}^n$ with $|e| = k$ and $\overline{x^e} \in \mathfrak{m}^k \setminus \mathfrak{m}^{k+1}$.
+\item (Socle as universal bottom) For every $0 \ne s \in \mathrm{soc}(A)$ and every $0 \ne a \in A$, we have $s \le a$ (i.e., $s \in Aa$). In particular, if $\mathrm{socdeg}(A) = m \ge 1$, then $\dim_K(\mathfrak{m}^m) = 1$, $\mathfrak{m}^m = \mathrm{soc}(A)$, and every $e$ with $\overline{x^e} \in \mathfrak{m}^m \setminus \{0\}$ has $\overline{x^e} \le a$ for all $0 \ne a \in A$.
+\item (Associates and filtration-adapted antisymmetry) Two elements $a, b \in A$ satisfy $a \le b$ and $b \le a$ if and only if $a = u b$ for some unit $u \in A^\times$. Consequently, if a subset $B \subseteq A$ is adapted to the $\mathfrak{m}$-adic filtration (in the sense that for every $k \ge 0$, $B \cap (\mathfrak{m}^k \setminus \mathfrak{m}^{k+1})$ is $K$-linearly independent modulo $\mathfrak{m}^{k+1}$), then $\le$ is antisymmetric on $B$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) For any $c_0, \ldots, c_{n-1} \in K$, if $\sum_{i=0}^{n-1} c_i \overline{x_i} \in \mathfrak{m}^2$, then $l = \sum_{i=0}^{n-1} c_i x_i \in I + J^2 = J^2$ (since $I \subseteq J^2$). Because $J^2$ is spanned by monomials of total degree at least $2$, extracting the degree-$1$ coefficients yields $c_i = 0$ for all $i$. Since every $p \in P_n$ decomposes as $p(0) + \sum_{i=0}^{n-1} c_i x_i + q$ with $q \in J^2$, the quotient $A/\mathfrak{m}^2$ has $K$-basis $\{\overline{1}, \overline{x_0}, \ldots, \overline{x_{n-1}}\}$ of size $1 + n$, giving $\dim_K A = 1 + n + \dim_K(\mathfrak{m}^2)$.
+
+(2) By definition $\mathfrak{m} = (\overline{x_0}, \ldots, \overline{x_{n-1}})$, so $\mathfrak{m}^k$ is the ideal generated by $\{\overline{x^e} : |e| = k\}$; multiplying by $P_n$ shows it is the $K$-span of $\{\overline{x^e} : |e| \ge k\}$, and separating $|e| = k$ from $|e| \ge k + 1$ gives $\mathfrak{m}^k = K\text{-}\mathrm{span}\{\overline{x^e} : |e| = k\} + \mathfrak{m}^{k+1}$. If $\mathfrak{m}^k = \mathfrak{m}^{k+1}$ then $\mathfrak{m}^k = \mathfrak{m}^N = 0$ by nilpotence, so $\mathfrak{m}^k \ne 0$ forces $\mathfrak{m}^{k+1} \subsetneq \mathfrak{m}^k$ and the existence of a degree-$k$ monomial outside $\mathfrak{m}^{k+1}$.
+
+(3) If $a \ne 0$, Lemma~\ref{lem:local}(3) gives $0 \ne t \in Aa \cap \mathrm{soc}(A)$. Since $\mathrm{soc}(A) = K s$ is $1$-dimensional, $s = \lambda t \in Aa$ for some $\lambda \in K^\times$. When $\mathrm{socdeg}(A) = m \ge 1$, $\mathfrak{m}^m \ne 0$ and $\mathfrak{m} \cdot \mathfrak{m}^m = \mathfrak{m}^{m+1} = 0$, so $0 \ne \mathfrak{m}^m \subseteq \mathrm{Ann}_A(\mathfrak{m}) = \mathrm{soc}(A)$; comparing dimensions yields $\mathfrak{m}^m = \mathrm{soc}(A)$.
+
+(4) The ``if'' direction is immediate ($b = u^{-1} a$). Conversely, suppose $a = rb$ and $b = sa$ ($r, s \in A$). If $a = 0$, then $b = 0 = 1 \cdot a$. If $a \ne 0$, then $(1 - rs)a = 0$, so $1 - rs \in \mathfrak{m}$ (else $1 - rs \in A^\times$ and $a = 0$), whence $rs \in 1 + \mathfrak{m} \subseteq A^\times$ and $r \in A^\times$. Now let $a, b \in B$ with $a = u b$ ($u = c\,\overline{1} + m$, $c \in K^\times$, $m \in \mathfrak{m}$), where $B$ is filtration-adapted (so $0 \notin B$). Since $\mathfrak{m}$ is nilpotent, $a$ and $b$ have the same largest $k \ge 0$ with $a, b \in \mathfrak{m}^k$, and $a - cb = mb \in \mathfrak{m}^{k+1}$. Linear independence of $B \cap (\mathfrak{m}^k \setminus \mathfrak{m}^{k+1})$ modulo $\mathfrak{m}^{k+1}$ forces $a = b$. (For general non-filtration-adapted sets $B$, antisymmetry is explicitly included in \leandecl{IsLatticeUnder}, which demands reflexivity, transitivity, antisymmetry, binary least upper bounds, and binary greatest lower bounds on $B$.)
+\end{proof}
+
+This filtration-adapted antisymmetry criterion gives an immediate clean verification in every positive construction of Section~\ref{sec:pos}, and in our explicit algebra constructions of Sections~\ref{sec:sharp}--\ref{sec:nondet} antisymmetry is also forced by strict upper-triangularity of the multiplication table.
+
+\section{The Positive Theorems: One Variable, Socle Degree $2$, and Dimension at Most $5$}\label{sec:pos}
+
+\begin{proposition}\label{prop:onevar}
+Let $K$ be a field and $I \subseteq K[x_0]$ a reduced Frobenius quotient of dimension $d = \dim_K(K[x_0]/I) \ge 2$. Then $I = (x_0^d)$, and $B = \{\overline{1}, \overline{x_0}, \ldots, \overline{x_0^{d-1}}\}$ is a monomial lattice basis forming the $d$-element chain $C_d$: $\overline{x_0^j} \le \overline{x_0^i} \iff i \le j$.
+\end{proposition}
+
+\begin{proof}
+Here $\mathfrak{m} = (\overline{x_0})$, so $\mathfrak{m}^k = (\overline{x_0^k})$ and $\mathfrak{m}^k/\mathfrak{m}^{k+1}$ is spanned over $K$ by $\overline{x_0^k}$, hence has dimension $1$ whenever $\mathfrak{m}^k \ne 0$ and $0$ otherwise. Summing from $k = 0$ to the least $d$ with $\mathfrak{m}^d = 0$ shows $\dim_K A = d$, $\overline{x_0^d} = 0$ (so $x_0^d \in I$, and by dimension equality $I = (x_0^d)$), and $B = \{\overline{1}, \overline{x_0}, \ldots, \overline{x_0^{d-1}}\}$ is a $K$-basis containing $\overline{1}$ and $\overline{x_0}$. If $i \le j$, then $\overline{x_0^j} = \overline{x_0^{j-i}} \overline{x_0^i} \le \overline{x_0^i}$. Conversely, if $j < i$ and $\overline{x_0^j} = r \overline{x_0^i}$, then $\overline{x_0^j} \in \mathfrak{m}^i \subseteq \mathfrak{m}^{j+1} = K\text{-}\mathrm{span}\{\overline{x_0^{j+1}}, \ldots, \overline{x_0^{d-1}}\}$, contradicting linear independence of $B$. Thus $(B, \le) \cong C_d^{\mathrm{op}} \cong C_d$ is a total order, hence a lattice.
+\end{proof}
+
+\begin{proposition}\label{prop:soc2}
+Let $K$ be a field, $n \ge 1$, and $I \subseteq P_n$ a reduced Frobenius quotient with $\mathrm{socdeg}(P_n/I) = 2$. Then $\dim_K(P_n/I) = n + 2$, and there exists a degree-$2$ monomial $x^e$ such that
+
+\[
+  B = \{\overline{1},\ \overline{x_0},\ \ldots,\ \overline{x_{n-1}},\ \overline{x^e}\}
+\]
+
+is a monomial lattice basis of $P_n/I$ forming the length-$2$ modular lattice $M_n$ (for $n = 1$, the $3$-chain $C_3$).
+\end{proposition}
+
+\begin{proof}
+By definition of $\mathrm{socdeg}(A) = 2$, we have $\mathfrak{m}^2 \ne 0$ and $\mathfrak{m}^3 = 0$. By Lemma~\ref{lem:filt}(2)--(3), $\mathfrak{m}^2 = \mathrm{soc}(A)$ is $1$-dimensional and contains a nonzero degree-$2$ monomial coset $s = \overline{x^e}$ ($|e| = 2$), which therefore spans $\mathfrak{m}^2$. Combining with Lemma~\ref{lem:filt}(1), $B = \{\overline{1}, \overline{x_0}, \ldots, \overline{x_{n-1}}, s\}$ is a $K$-basis of $A$ of cardinality $n + 2$, containing $\overline{1}$ and all $\overline{x_i}$. We determine $\le$ on $B$:
+\begin{itemize}
+\item $\overline{1}$ is above every element of $B$ ($b = b \cdot \overline{1}$), and no $b \in B \setminus \{\overline{1}\}$ lies above $\overline{1}$ because $B \setminus \{\overline{1}\} \subseteq \mathfrak{m}$ and $\overline{1} \notin \mathfrak{m}$.
+\item $s$ is below every element of $B$ by Lemma~\ref{lem:filt}(3) (since $0 \ne s \in \mathrm{soc}(A)$ and every element of $B$ is nonzero), and $s$ is not above $\overline{1}$ or any $\overline{x_i}$ because $s \in \mathfrak{m}^2$ while $\overline{x_i} \notin \mathfrak{m}^2$.
+\item For $i \ne j$ in $\{0, \ldots, n-1\}$, $\overline{x_i} \not\le \overline{x_j}$: if $\overline{x_i} = r \overline{x_j}$, write $r = c\,\overline{1} + m$ with $c \in K$ and $m \in \mathfrak{m}$ (Lemma~\ref{lem:local}(1)); then $\overline{x_i} - c\,\overline{x_j} = m \overline{x_j} \in \mathfrak{m}^2$, contradicting linear independence of $\overline{x_0}, \ldots, \overline{x_{n-1}}$ modulo $\mathfrak{m}^2$ (Lemma~\ref{lem:filt}(1)).
+
+\end{itemize}
+Hence $\overline{1}$ is $\top$, $s$ is $\bot$, and $\{\overline{x_0}, \ldots, \overline{x_{n-1}}\}$ is an antichain between $\bot$ and $\top$. Every pair of distinct elements $\overline{x_i}, \overline{x_j}$ has unique join $\overline{1}$ and unique meet $s$, so $(B, \le) \cong M_n$ is a lattice.
+\end{proof}
+
+\begin{theorem}\label{thm:le5}
+Let $K$ be a field, $n \ge 1$, and $I \subseteq P_n$ any reduced Frobenius quotient (not assumed homogeneous) with $\dim_K(P_n/I) \le 5$. Then $P_n/I$ admits a monomial lattice basis.
+\end{theorem}
+
+\begin{proof}
+Set $A = P_n/I$, $\mathfrak{m} = J/I$, $d = \dim_K A$, and $r_2 = \dim_K(\mathfrak{m}^2)$, so $d = 1 + n + r_2 \le 5$ by Lemma~\ref{lem:filt}(1). If $n = 1$, Proposition~\ref{prop:onevar} applies (yielding the chain $C_d$ for $2 \le d \le 5$). Assume therefore that $n \ge 2$, which forces $r_2 \le 5 - 1 - 2 = 2$.
+
+\begin{itemize}
+\item \emph{Case 1: $r_2 = 0$.} Then $\mathfrak{m}^2 = 0$, so every $\overline{x_i}$ lies in $\mathrm{Ann}_A(\mathfrak{m}) = \mathrm{soc}(A)$. Since $\overline{x_0}, \ldots, \overline{x_{n-1}}$ are linearly independent, $n \le \dim_K \mathrm{soc}(A) = 1$, contradicting $n \ge 2$.
+\item \emph{Case 2: $r_2 = 1$.} Then $\mathfrak{m}^2 \ne 0$, and Lemma~\ref{lem:filt}(2) gives $\dim_K \mathfrak{m}^3 < \dim_K \mathfrak{m}^2 = 1$, so $\mathfrak{m}^3 = 0$, i.e., $\mathrm{socdeg}(A) = 2$. Proposition~\ref{prop:soc2} produces a monomial lattice basis (yielding $B_2 = M_2$ for $(n, d) = (2, 4)$ and $M_3$ for $(n, d) = (3, 5)$).
+\item \emph{Case 3: $r_2 = 2$.} Since $1 + n + 2 \le 5$ and $n \ge 2$, we must have $n = 2$ and $d = 5$. By Lemma~\ref{lem:filt}(2), $\dim_K \mathfrak{m}^3 < 2$.
+\begin{itemize}
+\item \emph{Subcase 3a: $\dim_K \mathfrak{m}^3 = 0$.} Then $\mathfrak{m}^3 = 0$, so $\mathfrak{m}^2 \subseteq \mathrm{Ann}_A(\mathfrak{m}) = \mathrm{soc}(A)$, giving $2 = r_2 \le \dim_K \mathrm{soc}(A) = 1$, impossible.
+\item \emph{Subcase 3b: $\dim_K \mathfrak{m}^3 = 1$.} Then $\dim_K \mathfrak{m}^4 < 1$, so $\mathfrak{m}^4 = 0$ and $\mathfrak{m}^3 = \mathrm{soc}(A)$ (Hilbert-type filtration dimensions $(1, 2, 1, 1)$). By Lemma~\ref{lem:filt}(2), pick degree-$2$ and degree-$3$ monomials $x^{e_2}, x^{e_3} \in K[x_0, x_1]$ such that $u = \overline{x^{e_2}} \in \mathfrak{m}^2 \setminus \mathfrak{m}^3$ and $s = \overline{x^{e_3}} \in \mathfrak{m}^3 \setminus \{0\}$. Then $\mathfrak{m}^3 = K s$, $\mathfrak{m}^2 = K u \oplus K s$, and
+
+    \[
+  B = \{\overline{1},\ \overline{x_0},\ \overline{x_1},\ u,\ s\}
+\]
+
+    is a $5$-element monomial $K$-basis of $A$ containing $\overline{1}, \overline{x_0}, \overline{x_1}$, adapted to the filtration $A \supset \mathfrak{m} \supset \mathfrak{m}^2 \supset \mathfrak{m}^3 \supset 0$.
+
+    Since $|e_2| = 2$, at least one variable $x_{i_0}$ ($i_0 \in \{0, 1\}$) has $e_2(i_0) \ge 1$, so $x^{e_2} = x^{f_2} x_{i_0}$ and $u \le \overline{x_{i_0}}$. Let $i_1 = 1 - i_0$ be the other variable. Filtration containment excludes every upward divisibility across levels: $\overline{1} \notin \mathfrak{m}$, $\overline{x_0}, \overline{x_1} \notin \mathfrak{m}^2$, and $u \notin \mathfrak{m}^3$, so no element in a deeper filtration step divides one in a shallower step. As in Proposition~\ref{prop:soc2}, $\overline{x_0}$ and $\overline{x_1}$ are incomparable (by linear independence modulo $\mathfrak{m}^2$). Moreover, $\overline{1}$ lies above all of $B$, and $s \in \mathrm{soc}(A) \setminus \{0\}$ lies below all of $B$ (Lemma~\ref{lem:filt}(3)). Thus the \emph{entire} relation $\le$ on $B$ is determined up to a single Boolean truth value, namely whether $u \le \overline{x_{i_1}}$:
+\begin{itemize}
+\item If $u \not\le \overline{x_{i_1}}$, then the strict relations among $\{\overline{x_{i_0}}, \overline{x_{i_1}}, u\}$ reduce to $u < \overline{x_{i_0}}$, so $(B, \le)$ is isomorphic to the pentagon $N_5$ (for example, $I = (x_0^3 - x_1^2, x_0 x_1)$ with $u = \overline{x_0^2}$, $s = \overline{x_0^3}$).
+\item If $u \le \overline{x_{i_1}}$, then $u < \overline{x_{i_0}}$ and $u < \overline{x_{i_1}}$ (which genuinely occurs for non-homogeneous $I \subseteq J^2$, for instance $I_{2, 2} = (x_0 x_1 - x_0^2, x_1^2 - x_0^2 - x_0^3)$ over any field $K$, where $u = \overline{x_0^2} = \overline{x_0 x_1}$ lies below both $\overline{x_0}$ and $\overline{x_1}$ and $s = \overline{x_0^3}$ spans $\mathfrak{m}^3$; see Lemma~\ref{lem:stretched}), and $(B, \le)$ is isomorphic to $\mathbf{1} \oplus B_2$ (the Boolean lattice $B_2$ with a new bottom $s$ adjoined below $u$).
+
+    In both cases $(B, \le)$ is a finite lattice (explicitly: $N_5$ when $u \not\le \overline{x_{i_1}}$, and $\mathbf{1} \oplus B_2$ when $u \le \overline{x_{i_1}}$). This exhausts all possibilities with $d \le 5$.
+\end{itemize}
+\end{itemize}
+\end{itemize}
+\end{proof}
+
+\section{Multiplication-Table Certification and the Sharp Dimension Threshold}\label{sec:sharp}
+
+\subsection{Characteristic-free certification of Frobenius quotients}\label{subsec:table}
+
+To verify finite-dimensional Frobenius quotients uniformly over every field $K$ without Gr\``obner-basis case splits, we introduce an integral upper-triangular multiplication-table package. Let $d \ge 2$ and let $c : \{0, \ldots, d-1\}^3 \to \mathbb{Z}$ be a structure-constant tensor satisfying:
+\begin{enumerate}[label=(\arabic*)]
+\item \emph{(Commutativity)} $c_{i, j, r} = c_{j, i, r}$ for all $i, j, r$;
+\item \emph{(Identity at index $0$)} $c_{0, j, r} = \delta_{j, r}$ for all $j, r$;
+\item \emph{(Associativity)} $\sum_{q=0}^{d-1} c_{i, j, q} c_{q, k, r} = \sum_{q=0}^{d-1} c_{j, k, q} c_{i, q, r}$ for all $i, j, k, r$;
+\item \emph{(Strict upper-triangularity)} For all $i, j > 0$ and all $r$, if $c_{i, j, r} \ne 0$ then $i < r$ and $j < r$.
+
+\end{enumerate}
+Given any field $K$, the free $K$-vector space $T_K(c) = K^d$ with standard basis $e_0, \ldots, e_{d-1}$ and multiplication $e_i e_j = \sum_{r=0}^{d-1} c_{i, j, r} e_r$ (regarding $c_{i, j, r} \in \mathbb{Z}$ in $K$ via the unique ring homomorphism $\mathbb{Z} \to K$) is a $d$-dimensional commutative $K$-algebra with identity $e_0$. Note that when $c_{i, j, r}$ vanishes unless $i = 0$ or $j = 0$ or $\max(i, j) < r$, checking associativity requires verifying (3) only for $i, j, k > 0$ and $\max(i, j, k) + 1 < r$, since $e_0$ is central and two strict jumps increase the index by at least $2$.
+
+\begin{lemma}[Table certification]\label{lem:table}
+Let $c$ be an upper-triangular multiplication table of size $d \ge 2$, let $n \ge 1$ with $n + 1 \le d$, and let $I = (G) \subseteq P_n$ with $I \subseteq J^2$. Define the $K$-algebra homomorphism $\Phi : P_n \to T_K(c)$ by $\Phi(x_i) = e_{i+1}$ ($0 \le i < n$). Suppose:
+\begin{enumerate}[label=(\arabic*)]
+\item $\Phi(p) = 0$ for all $p \in G$;
+\item there are exponents $E_0, \ldots, E_{d-1} \in \mathbb{N}^n$ with $E_0 = 0$, $E_{i+1} = \varepsilon_i$ (the $i$-th standard basis vector) for $0 \le i < n$, such that $\Phi(x^{E_j}) = e_j$ for all $0 \le j < d$, and the $K$-span $W = K\text{-}\mathrm{span}\{\overline{x^{E_0}}, \ldots, \overline{x^{E_{d-1}}}\} \subseteq P_n/I$ satisfies $\overline{x_i} \cdot \overline{x^{E_j}} \in W$ for all $i, j$;
+\item for every $v = \sum_{j=0}^{d-1} v_j e_j \in T_K(c)$, we have ($e_{i+1} v = 0$ for all $0 \le i < n$) $\iff$ ($v_j = 0$ for all $j < d - 1$).
+
+\end{enumerate}
+Then $\Phi$ induces a $K$-algebra isomorphism $\psi : P_n/I \xrightarrow{\sim} T_K(c)$ carrying $\overline{x^{E_j}}$ to $e_j$, $\dim_K(P_n/I) = d$, $I$ is a reduced Frobenius quotient with $\mathrm{soc}(P_n/I) = K\,\overline{x^{E_{d-1}}}$, and $B = \{\overline{x^{E_0}}, \ldots, \overline{x^{E_{d-1}}}\}$ is a monomial $K$-basis whose divisibility order satisfies
+
+\[
+  \overline{x^{E_a}} \le \overline{x^{E_b}} \iff e_a \in T_K(c)\,e_b.
+\]
+
+In particular, $e_a \in T_K(c)\,e_b$ implies $a = b$ or $b < a$ (so $\le$ is automatically antisymmetric on $B$), and $e_a \notin T_K(c)\,e_b$ whenever $b < a$ and there is no vector $u \in K^d$ with $u_0 e_b + \sum_{0 < i < a} u_i e_i e_b = e_a$.
+\end{lemma}
+
+\begin{proof}
+By (1), $\Phi$ factors through $\psi : P_n/I \to T_K(c)$ with $\psi(\overline{x^{E_j}}) = e_j$. Since $e_0, \ldots, e_{d-1}$ form a $K$-basis of $T_K(c)$, the cosets $\overline{x^{E_0}}, \ldots, \overline{x^{E_{d-1}}}$ are $K$-linearly independent. By (2), $W$ contains $\overline{1} = \overline{x^{E_0}}$ and is closed under multiplication by every $\overline{x_i}$, hence by every polynomial, so $W = P_n/I$. Thus $\{\overline{x^{E_j}}\}$ is a $K$-basis of $P_n/I$ and $\psi$ is a $K$-algebra isomorphism. Because $\psi(\mathfrak{m}) = (e_1, \ldots, e_n)$, condition (3) identifies $\psi(\mathrm{Ann}_{P_n/I}(\mathfrak{m})) = K e_{d-1}$ of dimension $1$. Moreover $K_+ = K\text{-}\mathrm{span}\{e_1, \ldots, e_{d-1}\}$ is an ideal of $T_K(c)$ satisfying $K_+^d = 0$ by strict upper-triangularity (every $k$-fold product of basis elements $e_{i_1} \cdots e_{i_k}$ with $i_t > 0$ is supported on indices $\ge k$), so $T_K(c)$ is local with unique maximal ideal $K_+ = \psi(\mathfrak{m})$, and $\mathrm{soc}(P_n/I) = \mathrm{Ann}_{P_n/I}(\mathfrak{m})$ is $1$-dimensional. Finally, $\psi$ transports \leandecl{divLe} to $e_a \in T_K(c) e_b$, and for any $u = \sum_{i=0}^{d-1} u_i e_i$, the product $u e_b = u_0 e_b + \sum_{i=1}^{d-1} u_i \sum_{r > \max(i, b)} c_{i, b, r} e_r$ has $(u e_b)_r = 0$ for all $r < b$ and $(u e_b)_b = u_0$, proving the support claims.
+\end{proof}
+
+\subsection{The counterexample family $I_d$ for all $d \ge 6$}\label{subsec:Id}
+
+\begin{theorem}[\leandecl{exists\lu unitCoeff\lu counterexample\lu of\lu six\lu le}]\label{thm:Id}
+Let $K$ be any field and let $d \ge 6$ be an integer. Set $s = d - 4 \ge 2$ and consider the unit-coefficient binomial ideal
+
+\[
+  I_d = (x_0^s - x_1^2,\ x_0^2 x_1) \subseteq K[x_0, x_1].
+\]
+
+Then $A_d = K[x_0, x_1]/I_d$ is a reduced Frobenius quotient of $K$-dimension $d$ with socle $K\,\overline{x_0^{s+1}}$, and $A_d$ admits \textbf{no} monomial lattice basis.
+\end{theorem}
+
+\begin{proof}
+First observe that $s \ge 2$ implies $x_0^s - x_1^2, x_0^2 x_1 \in J^2$, and both generators have all nonzero coefficients in $\{-1, 1\}$, so $I_d \subseteq J^2$ is a unit-coefficient ideal. In $A_d$ we have $\overline{x_1^2} = \overline{x_0^s}$, $\overline{x_0^2 x_1} = 0$, and hence:
+\begin{itemize}
+\item $\overline{x_0^{s+1}} = \overline{x_0 x_1^2}$ (multiplying $\overline{x_0^s} = \overline{x_1^2}$ by $\overline{x_0}$);
+\item $\overline{x_0^{s+2}} = \overline{x_0^2 x_1^2} = (\overline{x_0^2 x_1})\overline{x_1} = 0$;
+\item $\overline{x_0 x_1^2} = \overline{x_0^{s+1}}$ and $\overline{x_1^3} = \overline{x_0^s x_1} = \overline{x_0^{s-2}}(\overline{x_0^2 x_1}) = 0$ (using $s \ge 2$).
+
+\end{itemize}
+We order the $d = s + 4$ standard monomials as
+
+\[
+  (E_0, E_1, E_2, E_3, E_4, \ldots, E_{s+1}, E_{s+2}, E_{s+3}) = \bigl(1,\ x_0,\ x_1,\ x_0 x_1,\ x_0^2,\ \ldots,\ x_0^{s-1},\ x_0^s,\ x_0^{s+1}\bigr)
+\]
+
+(when $s = 2$, i.e., $d = 6$, this list is $(1, x_0, x_1, x_0 x_1, x_0^2, x_0^3)$). Define the reduction map $\rho : \mathbb{N}^2 \to \{0, \ldots, s+3\} \cup \{\bot\}$ sending $(0, 0) \mapsto 0$, $(1, 0) \mapsto 1$, $(0, 1) \mapsto 2$, $(1, 1) \mapsto 3$, $(a, 0) \mapsto a + 2$ for $2 \le a \le s + 1$, $(0, 2) \mapsto s + 2$, $(1, 2) \mapsto s + 3$, and all other $(a, b)$ to $\bot$, and define $e_i e_j = e_{\rho(E_i + E_j)}$ (or $0$ if $\rho(E_i + E_j) = \bot$). One checks directly that $\rho(E_{\rho(p)} + q) = \rho(p + q)$ whenever $\rho(p) \ne \bot$ (with $\rho(p) = \bot \implies \rho(p + q) = \bot$), giving commutativity, identity, associativity, and strict upper-triangularity (using $s \ge 2$ so $\rho(0, 2) = s + 2 > 2$ and $\rho(1, 2) = s + 3 > 3$). Moreover $\Phi(x_0^s - x_1^2) = e_{s+2} - e_{s+2} = 0$, $\Phi(x_0^2 x_1) = 0$, and for $v = \sum_{j=0}^{s+3} v_j e_j$:
+\begin{itemize}
+\item $e_1 v = v_0 e_1 + v_1 e_4 + v_2 e_3 + \sum_{a=2}^s v_{a+2} e_{a+3} = 0$ forces $v_0 = v_1 = v_2 = v_4 = \cdots = v_{s+2} = 0$;
+\item $e_2 v = v_0 e_2 + v_1 e_3 + v_2 e_{s+2} + v_3 e_{s+3} = 0$ additionally forces $v_3 = 0$;
+\item $e_1 e_{s+3} = e_2 e_{s+3} = 0$.
+
+\end{itemize}
+By Lemma~\ref{lem:table}, $A_d \cong T_K(c)$ is a $d$-dimensional reduced Frobenius quotient with standard basis $B_0 = \{e_0, \ldots, e_{s+3}\}$ (identifying $A_d$ with $T_K(c)$). Even better, \emph{every} monomial coset $\overline{x_0^a x_1^b}$ in $A_d$ belongs to $B_0 \cup \{0\}$ (since $\overline{x_1^2} = e_{s+2}$ and $\overline{x_0 x_1^2} = e_{s+3}$). Therefore any monomial $K$-basis $B$ of $A_d$ is a subset of $B_0$ (as $0 \notin B$) of size $d = |B_0|$, forcing $B = B_0$: the monomial $K$-basis is \emph{unique}.
+
+Finally, consider the two elements $e_3 = \overline{x_0 x_1}$ and $e_{s+2} = \overline{x_0^s} = \overline{x_1^2}$ in $B_0$:
+\begin{enumerate}[label=(\arabic*)]
+\item Both $e_1 = \overline{x_0}$ and $e_2 = \overline{x_1}$ are common upper bounds of $\{e_3, e_{s+2}\}$:
+\begin{itemize}
+\item $e_3 = e_2 e_1 \le e_1$ and $e_{s+2} = e_1^s \le e_1$;
+\item $e_3 = e_1 e_2 \le e_2$ and $e_{s+2} = e_2^2 \le e_2$.
+\end{itemize}
+\item Suppose for contradiction that $\{e_3, e_{s+2}\}$ has a least upper bound $u = e_k \in B_0$. Then $e_3 \le e_k$, $e_{s+2} \le e_k$, $e_k \le e_1$, and $e_k \le e_2$. From $e_3 \le e_k$, upper-triangularity forces $k \le 3$.
+\begin{itemize}
+\item $k = 0$ fails because $e_0 \not\le e_1$ (as $e_0 = \overline{1}$ is not in $K_+$).
+\item $k = 1$ fails because $e_1 \not\le e_2$ (every element of $T_K(c) e_2$ has $e_1$-coordinate $0$).
+\item $k = 2$ fails because $e_2 \not\le e_1$ (every element of $T_K(c) e_1$ has $e_2$-coordinate $0$).
+\item $k = 3$ fails because $e_{s+2} \not\le e_3$: for any $v = \sum_{j=0}^{s+3} v_j e_j$, we have $v e_3 = v_0 e_3 + v_2 e_{s+3}$, whose $e_{s+2}$-coordinate is $0$ (since $3 < s + 2 < s + 3$, using $s \ge 2$).
+
+\end{itemize}
+\end{enumerate}
+Thus $\{e_3, e_{s+2}\}$ has no join in $(B_0, \le)$ (dually, $\{e_1, e_2\}$ has two incomparable maximal lower bounds $e_3$ and $e_{s+2}$, hence no meet). Note at $d = 6$ ($s = 2$) the six elements $(e_0, e_1, e_2, e_3, e_4, e_5) = (\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_0 x_1}, \overline{x_0^2}, \overline{x_0^3})$ form the classical $6$-element bowtie (crown) poset bounded by $\top = e_0$ and $\bot = e_5$, where both $e_3$ and $e_4$ lie below both $e_1$ and $e_2$. Consequently $A_d$ admits no monomial lattice basis.
+\end{proof}
+
+\begin{corollary}[\leandecl{sharp\lu dimension\lu threshold} and \leandecl{not\lu mathoverflow\lu 377654}]\label{cor:sharp}
+For every field $K$ and every integer $d \ge 2$, every $d$-dimensional reduced Frobenius quotient over $K$ admits a monomial lattice basis if and only if $d \le 5$. In particular, for $K = \mathbb{F}_2$ and for $K = \mathbb{F}_3$, there exists a $6$-dimensional reduced Frobenius quotient $K[x_0, x_1]/(x_0^2 - x_1^2, x_0^2 x_1)$ admitting no monomial lattice basis.
+\end{corollary}
+
+\begin{proof}
+Combine Theorem~\ref{thm:le5} ($d \le 5$) with Theorem~\ref{thm:Id} ($d \ge 6$), and specialize $d = 6$ to $K = \mathbb{F}_2$ and $K = \mathbb{F}_3$.
+\end{proof}
+
+\section{Simultaneous Failure of All Four Orders and Sharp $(n, s)$ Threshold}\label{sec:allorders}
+
+\subsection{Decoupled sum ideals (tensor products)}\label{subsec:tensor}
+
+Given ideals $I_1 \subseteq P_{n_1}$ and $I_2 \subseteq P_{n_2}$, define their \emph{decoupled sum ideal}
+
+\[
+  I_1 \boxplus I_2 = \iota_1(I_1) P_{n_1 + n_2} + \iota_2(I_2) P_{n_1 + n_2} \subseteq P_{n_1 + n_2},
+\]
+
+where $\iota_1 : P_{n_1} \hookrightarrow P_{n_1 + n_2}$ maps $x_i \mapsto x_i$ ($0 \le i < n_1$) and $\iota_2 : P_{n_2} \hookrightarrow P_{n_1 + n_2}$ maps $x_j \mapsto x_{n_1 + j}$ ($0 \le j < n_2$). Clearly $I_1 \boxplus I_2$ is unit-coefficient whenever $I_1$ and $I_2$ are.
+
+\begin{lemma}[Tensor structure of $I_1 \boxplus I_2$]\label{lem:tensor}
+Let $K$ be a field and let $I_1 \subseteq P_{n_1}$, $I_2 \subseteq P_{n_2}$ be reduced Frobenius quotients with $A_r = P_{n_r}/I_r$ ($r = 1, 2$), of finite dimensions $d_1, d_2$ and $K$-bases $\{u_p\}_{p=1}^{d_1}$ and $\{v_q\}_{q=1}^{d_2}$.
+\begin{enumerate}[label=(\arabic*)]
+\item There is a $K$-algebra isomorphism $\Theta : P_{n_1 + n_2}/(I_1 \boxplus I_2) \xrightarrow{\sim} A_1 \otimes_K A_2$ mapping $\overline{\iota_1(f) \iota_2(g)} \mapsto \overline{f} \otimes \overline{g}$, and in particular $\overline{x^{(e_1, e_2)}} \mapsto \overline{x^{e_1}} \otimes \overline{x^{e_2}}$ (where $(e_1, e_2) \in \mathbb{N}^{n_1 + n_2}$ concatenates $e_1 \in \mathbb{N}^{n_1}$ and $e_2 \in \mathbb{N}^{n_2}$). Hence $\dim_K(P_{n_1 + n_2}/(I_1 \boxplus I_2)) = d_1 d_2$.
+\item $I_1 \boxplus I_2$ is a reduced Frobenius quotient, with $\mathrm{soc}(A_1 \otimes_K A_2) = \mathrm{soc}(A_1) \otimes_K \mathrm{soc}(A_2)$.
+\item (Pure-tensor divisibility) For all nonzero $a_1, b_1 \in A_1$ and nonzero $a_2, b_2 \in A_2$,
+   \[
+  a_1 \otimes a_2 \le b_1 \otimes b_2 \text{ in } A_1 \otimes_K A_2 \iff (a_1 \le b_1 \text{ in } A_1 \text{ and } a_2 \le b_2 \text{ in } A_2).
+\]
+\item If $B_1 \subseteq A_1$ and $B_2 \subseteq A_2$ are monomial $K$-bases, then $B_1 \boxtimes B_2 = \{\Theta^{-1}(b_1 \otimes b_2) : b_1 \in B_1,\ b_2 \in B_2\}$ is a monomial $K$-basis of $P_{n_1 + n_2}/(I_1 \boxplus I_2)$ satisfying $(B_1 \boxtimes B_2, \le) \cong (B_1, \le) \times (B_2, \le)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Modeling $A_1 \otimes_K A_2$ concretely on the coordinate space $K^{d_1 \times d_2}$ via the chosen bases $\{u_p\}$ and $\{v_q\}$ (with bilinear product $(u_p \otimes v_q)(u_{p'} \otimes v_{q'}) = (u_p u_{p'}) \otimes (v_q v_{q'})$), the universal property of $P_{n_1 + n_2}$ produces a $K$-algebra homomorphism $P_{n_1 + n_2} \to A_1 \otimes_K A_2$ sending $x_i \mapsto \overline{x_i} \otimes 1$ ($i < n_1$) and $x_{n_1 + j} \mapsto 1 \otimes \overline{x_j}$ ($j < n_2$), which vanishes on $I_1 \boxplus I_2$ and sends $\overline{\iota_1(f) \iota_2(g)}$ to $\overline{f} \otimes \overline{g}$. An explicit inverse $K$-linear map sends $u_p \otimes v_q$ to $\overline{\iota_1(\tilde{u}_p) \iota_2(\tilde{v}_q)}$, which is independent of the lifts and surjective because every monomial in $P_{n_1 + n_2}$ splits as $\iota_1(x^{e_1}) \iota_2(x^{e_2})$.
+
+(2) Clearly $n_1 + n_2 \ge 2 \ge 1$ and $I_1 \boxplus I_2 \subseteq J^2$. The maximal ideal $\mathfrak{M} = \Theta(J/(I_1 \boxplus I_2))$ equals $\mathfrak{m}_1 \otimes A_2 + A_1 \otimes \mathfrak{m}_2$, which is nilpotent since $\mathfrak{m}_1^{N_1} = 0$ and $\mathfrak{m}_2^{N_2} = 0$ imply $\mathfrak{M}^{N_1 + N_2} = 0$ by the binomial formula; hence $A_1 \otimes_K A_2$ is local with unique maximal ideal $\mathfrak{M}$. Let $w = \sum_{q=1}^{d_2} a_q \otimes v_q \in A_1 \otimes_K A_2$. Multiplication by $m_1 \otimes 1$ ($m_1 \in \mathfrak{m}_1$) yields $\sum_q (m_1 a_q) \otimes v_q$, which vanishes for all $m_1 \in \mathfrak{m}_1$ if and only if every $a_q \in \mathrm{Ann}_{A_1}(\mathfrak{m}_1) = K s_1$, i.e., $w = s_1 \otimes y$ for a unique $y \in A_2$. Then $(1 \otimes m_2)(s_1 \otimes y) = s_1 \otimes (m_2 y) = 0$ for all $m_2 \in \mathfrak{m}_2$ if and only if $y \in \mathrm{Ann}_{A_2}(\mathfrak{m}_2) = K s_2$. Thus $\mathrm{soc}(A_1 \otimes_K A_2) = \mathrm{Ann}(\mathfrak{M}) = K(s_1 \otimes s_2)$ has dimension $1$.
+
+(3) If $a_1 = r_1 b_1$ and $a_2 = r_2 b_2$, then $a_1 \otimes a_2 = (r_1 \otimes r_2)(b_1 \otimes b_2)$. Conversely, suppose $a_1 \otimes a_2 = (\sum_{k} r_k \otimes t_k)(b_1 \otimes b_2) = \sum_k (r_k b_1) \otimes (t_k b_2)$ with $a_1, a_2 \ne 0$. Choose a $K$-linear functional $\varphi_2 : A_2 \to K$ with $\varphi_2(a_2) = 1$; applying $\mathrm{id}_{A_1} \otimes \varphi_2$ gives $a_1 = \bigl(\sum_k \varphi_2(t_k b_2) r_k\bigr) b_1 \in A_1 b_1$. Symmetrically, choosing $\varphi_1 : A_1 \to K$ with $\varphi_1(a_1) = 1$ and applying $\varphi_1 \otimes \mathrm{id}_{A_2}$ gives $a_2 \in A_2 b_2$.
+
+(4) Since every element of $B_1$ and $B_2$ is nonzero, (3) identifies \leandecl{divLe} on $B_1 \boxtimes B_2$ with the product order on $B_1 \times B_2$, and $B_1 \boxtimes B_2$ contains $1 \otimes 1$, all $\overline{x_i} \otimes 1$, and all $1 \otimes \overline{x_j}$.
+\end{proof}
+
+We also note the two canonical projection homomorphisms: setting $x_{n_1 + j} \mapsto 0$ gives a surjective $K$-algebra map $p_L : A_1 \otimes_K A_2 \to A_1$ ($a_1 \otimes a_2 \mapsto \varepsilon_2(a_2) a_1$), and setting $x_i \mapsto 0$ gives $p_R : A_1 \otimes_K A_2 \to A_2$ ($a_1 \otimes a_2 \mapsto \varepsilon_1(a_1) a_2$).
+
+\subsection{Simultaneous disproof across all four divisibility orders}\label{subsec:four}
+
+One might ask whether the failure in Theorem~\ref{thm:Id} for $I_6 = (x_0^2 - x_1^2, x_0^2 x_1)$ could be avoided either by dropping the normalization $\overline{1}, \overline{x_0}, \ldots, \overline{x_{n-1}} \in B$ (\leandecl{IsUnrestrictedMonomialKBasis}) or by replacing principal-ideal divisibility \leandecl{divLe} ($a \in Ab$) with one of the three stricter monomial orders:
+\begin{itemize}
+\item \emph{monomial-multiple divisibility} (\leandecl{monDivLe}): $a \le_{\mathrm{mon}} b \iff \exists\, u \in \mathbb{N}^n,\ a = \overline{x^u} b$;
+\item \emph{scalar-monomial divisibility} (\leandecl{scalarMonDivLe}): $a \le_{\mathrm{smon}} b \iff \exists\, c \in K^\times,\ u \in \mathbb{N}^n,\ a = c\,\overline{x^u} b$;
+\item \emph{raw exponent divisibility} (\leandecl{HasRawMonomialLatticeBasis}): choosing an exponent set $S \subseteq \mathbb{N}^n$ (containing $0$ and $\varepsilon_0, \ldots, \varepsilon_{n-1}$) whose monomial cosets form a $K$-basis of $A$, ordered by $d \le_{\mathrm{exp}} e \iff e \le d$ coordinatewise.
+
+\end{itemize}
+Indeed, for $I_6$, lifting the basis to $(1, x_0, x_1, x_0 x_1, x_1^2, x_0 x_1^2)$ forms $C_2 \times C_3$ under raw exponent divisibility (at the cost of losing $\overline{x_1^2} = \overline{x_0^2} \le \overline{x_0}$). By passing to the $9$-dimensional complete intersection $J_2 = (x_0 x_1^2, x_0^3 - x_1^3)$ and tensoring with copies of the dual numbers $K[t]/(t^2)$, all four candidate orders fail simultaneously for \emph{every} unrestricted monomial basis and \emph{every} raw exponent lift, in every embedding dimension $n \ge 2$.
+
+\begin{theorem}[\leandecl{no\lu lattice\lu basis\lu all\lu orders}]\label{thm:allorders}
+Let $K$ be any field and let $n \ge 2$ be an integer. Define recursively $J_2 = (x_0 x_1^2, x_0^3 - x_1^3) \subseteq K[x_0, x_1]$ and $J_{m+1} = J_m \boxplus (x_0^2) \subseteq P_{m+1}$, so explicitly
+
+\[
+  J_n = (x_0 x_1^2,\ x_0^3 - x_1^3,\ x_2^2,\ \ldots,\ x_{n-1}^2) \subseteq K[x_0, \ldots, x_{n-1}].
+\]
+
+Then $J_n$ is a unit-coefficient reduced Frobenius quotient of dimension $9 \cdot 2^{n-2}$. For every unrestricted monomial $K$-basis $B$ of $P_n/J_n$, none of $(B, \mathrm{divLe})$, $(B, \mathrm{monDivLe})$, or $(B, \mathrm{scalarMonDivLe})$ is a lattice; moreover, $P_n/J_n$ admits no raw monomial lattice basis under coordinatewise exponent divisibility.
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1: Exact structure of $A(J_2) = K[x_0, x_1]/J_2$.} From $\overline{x_0 x_1^2} = 0$ and $\overline{x_1^3} = \overline{x_0^3}$ we deduce $\overline{x_0^4} = \overline{x_0 x_1^3} = (\overline{x_0 x_1^2})\overline{x_1} = 0$, $\overline{x_0^3 x_1} = \overline{x_1^4}$, and $\overline{x_1^5} = \overline{x_0^3 x_1^2} = \overline{x_0^2}(\overline{x_0 x_1^2}) = 0$. Lemma~\ref{lem:table} certifies that $A(J_2)$ is a $9$-dimensional reduced Frobenius quotient with standard monomial basis
+
+\[
+  (e_0, e_1, e_2, e_3, e_4, e_5, e_6, e_7, e_8) = \bigl(\overline{1},\ \overline{x_0},\ \overline{x_1},\ \overline{x_0^2},\ \overline{x_0 x_1},\ \overline{x_1^2},\ \overline{x_0^2 x_1},\ \overline{x_0^3},\ \overline{x_0^3 x_1}\bigr)
+\]
+
+and $1$-dimensional socle $K e_8$ (for $v = \sum_{j=0}^8 v_j e_j$, $e_1 v = v_0 e_1 + v_1 e_3 + v_2 e_4 + v_3 e_7 + v_4 e_6 + v_6 e_8 = 0$ and $e_2 v = v_0 e_2 + v_1 e_4 + v_2 e_5 + v_3 e_6 + v_5 e_7 + v_7 e_8 = 0$ vanish if and only if $v_0 = \cdots = v_7 = 0$). Furthermore, the complete preimage in $\mathbb{N}^2$ of each basis vector $e_j$ under $(a, b) \mapsto \overline{x_0^a x_1^b}$ is:
+\begin{itemize}
+\item singleton for $j \in \{0, 1, 2, 3, 4, 5, 6\}$: $(0, 0), (1, 0), (0, 1), (2, 0), (1, 1), (0, 2), (2, 1)$ respectively;
+\item the two-element set $\{(3, 0), (0, 3)\}$ for $e_7$ (since $\overline{x_0^3} = \overline{x_1^3}$);
+\item the two-element set $\{(3, 1), (0, 4)\}$ for $e_8$ (since $\overline{x_0^3 x_1} = \overline{x_1^4}$);
+\item and all remaining $(a, b) \in \mathbb{N}^2$ map to $0$.
+
+\end{itemize}
+In particular, every nonzero monomial coset in $A(J_2)$ belongs to $B_2 = \{e_0, \ldots, e_8\}$, and every product of two basis vectors lies in $B_2 \cup \{0\}$. By induction on $n \ge 2$ using Lemma~\ref{lem:tensor} applied to $K[t]/(t^2)$ (whose nonzero monomial cosets are $\{\overline{1}, \overline{t}\}$ with preimages $\{0\}$ and $\{1\}$), $J_n$ is a unit-coefficient reduced Frobenius quotient of dimension $9 \cdot 2^{n-2}$, its \emph{unique} unrestricted monomial $K$-basis is
+
+\[
+  B_n = \{ e_j \otimes \overline{x^\delta} : 0 \le j \le 8,\ \delta \in \{0, 1\}^{n-2} \}
+\]
+
+(identifying $P_n/J_n$ with $A(J_2) \otimes_K \bigotimes_{r=2}^{n-1} K[x_r]/(x_r^2)$), and the preimage of $e_j \otimes \overline{x^\delta}$ in $\mathbb{N}^n$ consists solely of $(p, \delta)$ where $p \in \mathbb{N}^2$ is in the preimage of $e_j$ listed above.
+
+\emph{Step 2: Failure of \leandecl{divLe}, \leandecl{monDivLe}, and \leandecl{scalarMonDivLe} on $B_n$.} Write $\tilde{e}_j = e_j \otimes 1 \in B_n$ (corresponding to $\delta = 0$). Note the implication chain $\mathrm{monDivLe} \implies \mathrm{scalarMonDivLe} \implies \mathrm{divLe}$. For any relation $\preceq$ among the three, consider the pair $\{\tilde{e}_6, \tilde{e}_7\} = \{\overline{x_0^2 x_1}, \overline{x_0^3}\}$ in $B_n$:
+\begin{itemize}
+\item Both $\tilde{e}_3 = \overline{x_0^2}$ and $\tilde{e}_2 = \overline{x_1}$ satisfy $\tilde{e}_6 \preceq \tilde{e}_3$, $\tilde{e}_7 \preceq \tilde{e}_3$, $\tilde{e}_6 \preceq \tilde{e}_2$, $\tilde{e}_7 \preceq \tilde{e}_2$ already under \leandecl{monDivLe}: explicitly, $e_6 = e_2 e_3$, $e_7 = e_1 e_3$, $e_6 = e_3 e_2$, and $e_7 = e_5 e_2$ (since $\overline{x_1^2} \cdot \overline{x_1} = \overline{x_1^3} = \overline{x_0^3}$).
+\item Suppose $\{\tilde{e}_6, \tilde{e}_7\}$ had a least upper bound $w = e_u \otimes \overline{x^\delta} \in B_n$ under $\preceq$. Then $\tilde{e}_6, \tilde{e}_7 \preceq w$ and $w \preceq \tilde{e}_3, \tilde{e}_2$, hence the same four inequalities hold under \leandecl{divLe}. By Lemma~\ref{lem:tensor}(3), $\tilde{e}_6 \le w$ forces $1 \le \overline{x^\delta}$ (hence $\delta = 0$) and gives $e_6 \le e_u$, $e_7 \le e_u$, $e_u \le e_3$, $e_u \le e_2$ in $A(J_2)$. Testing each $u \in \{0, \ldots, 8\}$ via the multiplication table rules out all $9$ possibilities: $u \in \{0, 1, 2, 4, 5\}$ violate $e_u \le e_3$ (as $A(J_2) e_3 = K\text{-}\mathrm{span}\{e_3, e_6, e_7, e_8\}$); $u = 3$ violates $e_3 \le e_2$ (as $A(J_2) e_2 = K\text{-}\mathrm{span}\{e_2, e_4, e_5, e_6, e_7, e_8\}$); $u = 6$ violates $e_7 \le e_6$ (as $A(J_2) e_6 = K\text{-}\mathrm{span}\{e_6, e_8\}$); $u = 7$ violates $e_6 \le e_7$ (as $A(J_2) e_7 = K\text{-}\mathrm{span}\{e_7, e_8\}$); and $u = 8$ violates both $e_6 \le e_8$ and $e_7 \le e_8$.
+
+\end{itemize}
+Thus $(B_n, \preceq)$ is not a lattice for any of \leandecl{divLe}, \leandecl{monDivLe}, or \leandecl{scalarMonDivLe}.
+
+\emph{Step 3: Failure of raw exponent divisibility for every lift.} Suppose $(E_i)_{i \in \iota}$ is an exponent lift whose monomial cosets form a $K$-basis of $P_n/J_n$ and whose reverse coordinatewise order ($i \le_{\mathrm{exp}} j \iff E_j \le E_i$) is a lattice. By uniqueness of $B_n$, the map $i \mapsto \overline{x^{E_i}}$ is a bijection $\iota \xrightarrow{\sim} B_n$; write $F(j) \in \mathbb{N}^n$ for the lift assigned to $\tilde{e}_j = e_j \otimes 1$ ($0 \le j \le 8$). By Step 1, $F(j) = (p_j, 0)$ where $p_j$ is forced for $0 \le j \le 6$, while $p_7 \in \{(3, 0), (0, 3)\}$ and $p_8 \in \{(3, 1), (0, 4)\}$ (four possible lift pairs in total):
+\begin{itemize}
+\item \emph{Case A: $p_7 = (3, 0)$.} Split according to the two choices $p_8 \in \{(3, 1), (0, 4)\}$:
+\begin{itemize}
+\item If $p_8 = (3, 1)$, then $p_5 = (0, 2)$ and $p_8 = (3, 1)$ have \textbf{no} common upper bound in the entire image of $F$, because any $(p, \delta)$ with $p \ge (3, 2)$ lies outside all nine lifts $\{(0,0),\allowbreak (1,0),\allowbreak (0,1),\allowbreak (2,0),\allowbreak (1,1),\allowbreak (0,2),\allowbreak (2,1),\allowbreak (3,0),\allowbreak (3,1)\}$; hence $\tilde{e}_5$ and $\tilde{e}_8$ have no meet in $\le_{\mathrm{exp}}$.
+\item If $p_8 = (0, 4)$, then $p_7 = (3, 0)$ and $p_6 = (2, 1)$ have no common upper bound in the image of $F$, because any $(p, \delta)$ with $p \ge (3, 1)$ lies outside $\{(0,0),\allowbreak (1,0),\allowbreak (0,1),\allowbreak (2,0),\allowbreak (1,1),\allowbreak (0,2),\allowbreak (2,1),\allowbreak (3,0),\allowbreak (0,4)\}$; hence $\tilde{e}_6$ and $\tilde{e}_7$ have no meet.
+\end{itemize}
+\item \emph{Case B: $p_7 = (0, 3)$.} Then $p_3 = (2, 0)$ and $p_7 = (0, 3)$ have no common upper bound in the image of $F$ for \emph{either} choice $p_8 \in \{(3, 1), (0, 4)\}$, because no lift $(p, \delta)$ satisfies $p \ge (2, 3)$; hence $\tilde{e}_3$ and $\tilde{e}_7$ have no meet in $\le_{\mathrm{exp}}$.
+
+\end{itemize}
+(Notice why even a finite poset with a top element $\top = (0, 0)$ fails to be a lattice here: because there is no single raw exponent above all nine chosen lifts, the poset lacks a bottom element $\bot$, so a pair with empty lower-bound set has no meet.) Therefore all four lift choices fail, and $P_n/J_n$ admits no raw monomial lattice basis.
+\end{proof}
+
+\subsection{Sharp generator-count and socle-degree classification (and Teitler's comment)}\label{subsec:socle}
+
+We complete the proof of Theorem~B(2) by certifying the two explicit families $D_n$ ($n \ge 1$, $s = 2$) and $G_{n, s}$ ($n \ge 2$, $s \ge 3$).
+
+\begin{proposition}[\leandecl{sharp\lu socle\lu degree\lu and\lu generators}]\label{prop:socle}
+Let $K$ be any field.
+\begin{enumerate}[label=(\arabic*)]
+\item For $n = 1$, every reduced Frobenius quotient $I \subseteq K[x_0]$ admits a monomial lattice basis.
+\item For every $n \ge 1$, every reduced Frobenius quotient $I \subseteq P_n$ of socle degree $2$ admits a monomial lattice basis; moreover, the unit-coefficient ideal
+   \[
+  D_n = \bigl(\{x_i^2 - x_0^2 : 1 \le i < n\} \cup \{x_i x_j : 0 \le i \ne j < n\}\bigr) \subseteq P_n
+\]
+   is a reduced Frobenius quotient of dimension $n + 2$ and socle degree $2$, with monomial lattice basis $B = \{\overline{1}, \overline{x_0}, \ldots, \overline{x_{n-1}}, \overline{x_0^2}\}$ forming the length-$2$ modular lattice $M_n$ (with $x_0^3$ adjoined to the generating set so that $D_1 = (x_0^3)$, while for $n \ge 2$ the relation $x_0^3 = x_0(x_0^2 - x_1^2) + (x_0 x_1) x_1 \in D_n$ is automatic).
+\item For every $n \ge 2$ and every $s \ge 3$, the unit-coefficient binomial ideal
+   \[
+  G_{n, s} = \bigl(x_0^{s-1} - x_1^2,\ x_0^2 x_1\bigr) + \bigl(x_i^2 - x_0^s : 2 \le i < n\bigr) + \bigl(x_i x_j : 0 \le i \ne j < n,\ i \ge 2\bigr) \subseteq P_n
+\]
+   is a reduced Frobenius quotient of dimension $n + s + 1$ and socle degree $s$ such that no unrestricted monomial $K$-basis forms a lattice under \leandecl{divLe}, \leandecl{monDivLe}, or \leandecl{scalarMonDivLe}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(1) is Proposition~\ref{prop:onevar}, and the universal half of (2) is Proposition~\ref{prop:soc2}. For the existence half of (2), adding $x_0^3$ to the generating set (redundant for $n \ge 2$ since $x_0^3 = x_0(x_0^2 - x_1^2) + (x_0 x_1) x_1 \in D_n$, and giving $D_1 = (x_0^3)$ for $n = 1$), Lemma~\ref{lem:table} applies immediately to the $(n + 2) \times (n + 2)$ upper-triangular table on $e_0, e_1, \ldots, e_n, e_{n+1}$ with $e_i^2 = e_{n+1}$ ($1 \le i \le n$) and all other positive products $0$: $\mathfrak{m}^2 = K e_{n+1} \ne 0$, $\mathfrak{m}^3 = 0$, $\mathrm{soc}(P_n/D_n) = K e_{n+1}$, and $(B, \le) \cong M_n$. In particular, for every $n \ge 3$ and every field $K$, $P_n/D_n$ is a homogeneous $n$-generator reduced Frobenius quotient of socle degree $s = 2 < n$ admitting a monomial lattice basis, showing that the $s \ge n$ heuristic in \cite[comment 958116]{Mar20} does not hold and $s = 2$ yields no counterexamples for any $n$.
+
+(3) Fix $n \ge 2$ and $s \ge 3$, so $s - 1 \ge 2$ and $d_0 = s + 3 \ge 6$. Thus $I_{s+3} = (x_0^{s-1} - x_1^2, x_0^2 x_1) \subseteq K[x_0, x_1]$ is the $(s + 3)$-dimensional counterexample of Theorem~\ref{thm:Id}, with socle $K\,\overline{x_0^s}$ of degree $s$. The ideal $G_{n, s}$ is obtained from $I_{s+3}$ by \emph{socle gluing} (connected sum over $K$) with $n - 2$ extra generators $x_2, \ldots, x_{n-1}$, setting $x_i^2 = x_0^s$ and $x_i x_j = 0$ for every $i \ge 2$ and $j \ne i$. Every generator is unit-coefficient and lies in $J^2$ (since $s - 1 \ge 2$ and $s \ge 3$). Order the $n + s + 1$ basis monomials by inserting $x_2, \ldots, x_{n-1}$ into slots $3, \ldots, n$ of the $I_{s+3}$ basis:
+
+\begin{multline*}
+  (e_0, e_1, e_2,\, e_3, \ldots, e_n,\, e_{n+1},\, e_{n+2}, \ldots, e_{n+s-1},\, e_{n+s}) \\
+  = \bigl(\overline{1}, \overline{x_0}, \overline{x_1},\, \overline{x_2}, \ldots, \overline{x_{n-1}},\, \overline{x_0 x_1},\, \overline{x_0^2}, \ldots, \overline{x_0^{s-1}},\, \overline{x_0^s}\bigr).
+\end{multline*}
+
+The multiplication table agrees with that of $I_{s+3}$ on the shifted $I_{s+3}$ indices, together with $e_i^2 = e_{n+s}$ for $3 \le i \le n$ and $e_i e_j = 0$ for $3 \le i \le n$, $1 \le j \le n + s$, $j \ne i$. Associativity holds because for any triple containing some $e_i$ ($3 \le i \le n$), both groupings vanish (even $(e_i e_i) e_k = e_{n+s} e_k = 0 = e_i (e_i e_k)$ since $e_{n+s}$ lies in the annihilator). For $v = \sum_{j=0}^{n+s} v_j e_j$, the equations $e_1 v = e_2 v = 0$ force $v_j = 0$ on all $I_{s+3}$ slots below $n + s$ as in Theorem~\ref{thm:Id}, and $e_i v = v_0 e_i + v_i e_{n+s} = 0$ forces $v_i = 0$ for every $3 \le i \le n$, while $e_1, \ldots, e_n$ all annihilate $e_{n+s}$. Hence Lemma~\ref{lem:table} certifies that $P_n/G_{n, s}$ is a reduced Frobenius quotient of dimension $n + s + 1$ with socle $K e_{n+s}$. Its socle degree is exactly $s$: $\overline{x_0^s} = e_{n+s} \in \mathfrak{m}^s \setminus \{0\}$, whereas every monomial $x^e$ of total degree $|e| \ge s + 1$ reduces to $0$ (if $e_i \ge 1$ for some $i \ge 2$, the only nonzero monomial with $e_i \ge 1$ is $x_i$ of degree $1$ and $x_i^2 = x_0^s$ of degree $2 < s + 1$; if $e_i = 0$ for all $i \ge 2$, then in $I_{s+3}$ we have $x_0^{s+1} = 0$, $x_0^2 x_1 = 0$ while $|x_0 x_1| = 2 < s + 1$, $x_1^2 = x_0^{s-1}$ and $x_0 x_1^2 = x_0^s$ of degrees $2, 3 \le s < s + 1$, and $x_1^3 = x_0^{s-1} x_1 = 0$ since $s - 1 \ge 2$), so $\mathfrak{m}^{s+1} = 0$.
+
+Finally, every nonzero monomial coset in $P_n/G_{n, s}$ lies in $B_0 = \{e_0, \ldots, e_{n+s}\}$ (since $\overline{x_1^2} = e_{n+s-1}$, $\overline{x_0 x_1^2} = e_{n+s}$, and $\overline{x_i^2} = e_{n+s}$ for $i \ge 2$), so $B_0$ is the \emph{unique} unrestricted monomial $K$-basis. As in Theorem~\ref{thm:Id}, the elements $e_{n+1} = \overline{x_0 x_1}$ and $e_{n+s-1} = \overline{x_0^{s-1}} = \overline{x_1^2}$ lie below both $e_1 = \overline{x_0}$ and $e_2 = \overline{x_1}$ already under \leandecl{monDivLe}, and have no least upper bound in $B_0$ under any of \leandecl{divLe}, \leandecl{monDivLe}, or \leandecl{scalarMonDivLe} (any common upper bound below $e_1$ and $e_2$ must satisfy $e_{n+1} \le e_k \le e_1, e_2$, which excludes $k = 0, 1, 2$ as before, excludes $3 \le k \le n$ because $A e_k = K e_k \oplus K e_{n+s}$ contains neither $e_{n+1}$ nor $e_{n+s-1}$, excludes $k = n + 1$ because $A e_{n+1} = K e_{n+1} \oplus K e_{n+s}$ does not contain $e_{n+s-1}$, and excludes $k > n + 1$ by strict upper-triangularity).
+\end{proof}
+
+\section{Realizable Lattices: Structural Laws and the Classification for $|L| \le 6$}\label{sec:real}
+
+\subsection{Coatomicity, the exclusive-coatom chain law, and product closure}\label{subsec:excl}
+
+Let $L$ be a finite lattice (or finite poset). An element $c \in L$ is a \emph{coatom} ($c \lessdot \top$) if $c < \top$ and there is no $z \in L$ with $c < z < \top$. The \emph{exclusive lower set} (\leandecl{exclusiveLower}) of $c$ is
+
+\[
+  E(c) = \{ x \in L : x \le c \text{ and } \forall\, c' \in L,\ (c' \lessdot \top \text{ and } x \le c') \implies c' = c \}.
+\]
+
+\begin{theorem}[\leandecl{exclusiveCoatom\lu isChain\lu of\lu realizable}]\label{thm:excl}
+Let $K$ be any field and let $L$ be a finite poset with top element that is realizable over $K$ (so there exist $n \ge 1$, a reduced Frobenius quotient $I \subseteq P_n$, a monomial $K$-basis $B$ of $A = P_n/I$, and an order isomorphism $\varphi : (B, \le) \xrightarrow{\sim} L$).
+\begin{enumerate}[label=(\arabic*)]
+\item $|L| \ge 2$.
+\item $L$ is coatomic: the coatoms of $L$ are precisely $\varphi(\overline{x_0}), \ldots, \varphi(\overline{x_{n-1}})$ (pairwise distinct), and every $y \in L$ with $y < \top$ satisfies $y \le c$ for some coatom $c \lessdot \top$.
+\item For every coatom $c \lessdot \top$, $E(c)$ is a chain (any two elements of $E(c)$ are comparable).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Transporting along $\varphi^{-1}$, we may assume $L = (B, \le)$ with $\top = \overline{1}$. Since $n \ge 1$ and $\overline{1}, \overline{x_0}, \ldots, \overline{x_{n-1}} \in B$ are linearly independent, $|B| \ge n + 1 \ge 2$, giving (1).
+
+For (2), let $b \in B$ with $b \ne \overline{1}$. By definition of a monomial $K$-basis, $b = \overline{x^e}$ for some $e \in \mathbb{N}^n$. Since $b \ne \overline{1}$, we have $e \ne 0$, so there exists $j \in \{0, \ldots, n-1\}$ with $e_j \ge 1$. Writing $e = e' + \varepsilon_j$ yields $b = \overline{x^{e'}} \overline{x_j} \le \overline{x_j}$. In particular, every $b < \overline{1}$ lies below some $\overline{x_j}$ (and hence lies in $\mathfrak{m}$). To check that each $\overline{x_i}$ is a coatom, note first that $\overline{x_i} < \overline{1}$ (as $\overline{x_i} \in \mathfrak{m}$ and $\overline{1} \notin \mathfrak{m}$). Suppose $\overline{x_i} \le b < \overline{1}$ for some $b \in B$. By the preceding step, $b \le \overline{x_j}$ for some $j$, so $\overline{x_i} \le \overline{x_j}$. As in Proposition~\ref{prop:soc2}, writing $\overline{x_i} = (c\,\overline{1} + m)\overline{x_j}$ ($c \in K$, $m \in \mathfrak{m}$) gives $\overline{x_i} - c\,\overline{x_j} \in \mathfrak{m}^2$, which by Lemma~\ref{lem:filt}(1) forces $j = i$. Then $\overline{x_i} \le b \le \overline{x_i}$, so $b = \overline{x_i}$ by antisymmetry on $B$. Conversely, if $c \in B$ is any coatom, then $c < \overline{1}$ implies $c \le \overline{x_j} < \overline{1}$ for some $j$, forcing $c = \overline{x_j}$. Thus the set of coatoms of $(B, \le)$ is exactly $\{\overline{x_0}, \ldots, \overline{x_{n-1}}\}$, and $(B, \le)$ is coatomic.
+
+For (3), let $c = \overline{x_i}$ be any coatom, and let $b \in E(\overline{x_i})$. Write $b = \overline{x^e}$ ($e \in \mathbb{N}^n$). Since $b \le \overline{x_i} < \overline{1}$, we have $e \ne 0$. If $e_j \ge 1$ for some $j \ne i$, then $b = \overline{x^{e - \varepsilon_j}} \overline{x_j} \le \overline{x_j}$, contradicting $b \in E(\overline{x_i})$ because $\overline{x_j}$ is a coatom distinct from $\overline{x_i}$ (by linear independence). Hence $e_j = 0$ for all $j \ne i$, meaning $b = \overline{x_i^a}$ for some integer $a = e_i \ge 1$. Now take any two elements $b_1, b_2 \in E(\overline{x_i})$, say $b_1 = \overline{x_i^{a_1}}$ and $b_2 = \overline{x_i^{a_2}}$ with $a_1, a_2 \ge 1$. If $a_1 \le a_2$, then $b_2 = \overline{x_i^{a_2 - a_1}} b_1 \le b_1$; if $a_2 \le a_1$, then $b_1 = \overline{x_i^{a_1 - a_2}} b_2 \le b_2$. Therefore $E(\overline{x_i})$ is totally ordered.
+\end{proof}
+
+\begin{remark}\label{rem:excl}
+Note the geometric meaning of the two obstructions in Theorem~\ref{thm:excl}:
+\begin{itemize}
+\item Failure of coatomicity forbids every lattice of the form $L_0 \oplus \mathbf{1}$ (obtained by adjoining a new top element above a lattice $L_0$ with $|L_0| \ge 2$) once its unique coatom $c = \top_{L_0}$ has $E(c) = L_0$ non-linearly ordered: in fact $L$ has a unique coatom if and only if $n = 1$, in which case $E(c) = L \setminus \{\top\}$ must be a chain, forcing $L \cong C_d$ (Proposition~\ref{prop:onevar}). Note that every finite lattice is automatically coatomic (every $x < \top$ extends along a maximal chain to an element covered by $\top$), so for a finite lattice $L$ with $|L| \ge 2$, the condition in Theorem~\ref{thm:excl} simplifies to the single statement that $E(c)$ is a chain for every $c \lessdot \top$, and in particular rules out $L_0 \oplus \mathbf{1}$ for every non-chain lattice $L_0$ (since the unique coatom $c = \top_{L_0}$ has $E(c) = L_0$).
+\item Even when $L$ has two or more coatoms, $E(c)$ can fail to be a chain: at $|L| = 6$, adjoining a side coatom $c_1$ (with $c_1 \vee x = \top$ and $c_1 \wedge x = \bot$ for all $x \in B_2 \setminus \{\top, \bot\}$) in parallel with $c_0 = \top_{B_2}$ produces a $6$-element lattice with two coatoms $c_0, c_1$ in which $E(c_0) \cong C_1 \oplus A_2$ (a $3$-element hook consisting of $c_0$ above two incomparable elements) is not a chain.
+\end{itemize}
+\end{remark}
+
+\begin{theorem}[\leandecl{realizable\lu prod}]\label{thm:prod}
+Let $K$ be any field and let $L_1, L_2$ be posets. If $L_1$ and $L_2$ are realizable over $K$, then $L_1 \times L_2$ is realizable over $K$. If $L_1$ and $L_2$ are unit-coefficient realizable over $K$, then $L_1 \times L_2$ is unit-coefficient realizable over $K$.
+\end{theorem}
+
+\begin{proof}
+Given reduced Frobenius quotients $I_1 \subseteq P_{n_1}$ and $I_2 \subseteq P_{n_2}$ (unit-coefficient in the second statement) with monomial lattice bases $B_1, B_2$ and order isomorphisms $(B_r, \le) \cong L_r$ ($r = 1, 2$), Lemma~\ref{lem:tensor}(2) and (4) show that $I_1 \boxplus I_2 \subseteq P_{n_1 + n_2}$ is a reduced Frobenius quotient (and unit-coefficient when $I_1, I_2$ are) with monomial $K$-basis $B_1 \boxtimes B_2$ satisfying $(B_1 \boxtimes B_2, \le) \cong (B_1, \le) \times (B_2, \le) \cong L_1 \times L_2$. In particular $(B_1 \boxtimes B_2, \le)$ is a lattice.
+\end{proof}
+
+\subsection{The stretched-diamond family and four two-variable six-element algebras}\label{subsec:stretched}
+
+Before classifying all finite lattices with $|L| \le 6$, we construct two compact families of unit-coefficient ideals over any field $K$ that together supply every indecomposable realizable lattice of size $\le 6$ beyond chains $C_d$ and length-$2$ diamonds $M_n$.
+
+\begin{lemma}[Stretched-diamond family $S(n, k)$]\label{lem:stretched}
+\emph{Let $K$ be any field and let $n \ge 2$ and $1 \le k \le n$ be integers. Let $L_{n, k}$ be the bounded lattice of cardinality $n + 3$ consisting of $\top$, coatoms $c_0, \ldots, c_{n-1}$, an intermediate element $u$, and $\bot$, with nontrivial strict order relations}
+
+\[
+  \bot < u < c_0, \ldots, c_{k-1} < \top \qquad \text{and} \qquad \bot < c_k, \ldots, c_{n-1} < \top.
+\]
+
+Define the unit-coefficient ideal $I_{n, k} \subseteq K[x_0, \ldots, x_{n-1}]$ generated by:
+\begin{itemize}
+\item $x_i x_j - x_0^2$ for $0 \le i < j < k$;
+\item $x_i^2 - x_0^2 - x_0^3$ for $1 \le i < k$;
+\item $x_i^2 - x_0^3$ for $k \le i < n$;
+\item $x_i x_j$ for $0 \le i \ne j < n$ with $j \ge k$.
+
+\end{itemize}
+Then $I_{n, k}$ is a reduced Frobenius quotient of dimension $n + 3$ with socle $K\,\overline{x_0^3}$ and monomial lattice basis $B_{n, k} = \{\overline{1}, \overline{x_0}, \ldots, \overline{x_{n-1}}, \overline{x_0^2}, \overline{x_0^3}\}$ satisfying $(B_{n, k}, \le) \cong L_{n, k}$.
+\end{lemma}
+
+\begin{proof}
+Every generator is a unit-coefficient polynomial in $J^2$. Define an upper-triangular multiplication table $c$ of size $n + 3$ on basis $e_0, e_1, \ldots, e_n, e_{n+1}, e_{n+2}$ (corresponding to $1, x_0, \ldots, x_{n-1}, x_0^2, x_0^3$) by the nonzero products among $e_1, \ldots, e_{n+2}$:
+\begin{itemize}
+\item $e_1^2 = e_{n+1}$ and $e_i e_j = e_{n+1}$ for $1 \le i \ne j \le k$;
+\item $e_i^2 = e_{n+1} + e_{n+2}$ for $2 \le i \le k$;
+\item $e_i^2 = e_{n+2}$ for $k < i \le n$;
+\item $e_i e_{n+1} = e_{n+1} e_i = e_{n+2}$ for $1 \le i \le k$.
+
+\end{itemize}
+For triple products $e_i e_j e_\ell$ with $1 \le i, j, \ell \le n + 2$, strict upper-triangularity leaves only the target index $r = n + 2$, and both $(e_i e_j) e_\ell$ and $e_i (e_j e_\ell)$ equal $e_{n+2}$ if $1 \le i, j, \ell \le k$ and $0$ otherwise (note the extra $+e_{n+2}$ term in $e_i^2$ for $2 \le i \le k$ is killed by every $e_\ell$, so associativity is unaffected). All generators of $I_{n, k}$ vanish under $\Phi(x_i) = e_{i+1}$. In $P_n/I_{n, k}$, $W = K\text{-}\mathrm{span}(B_{n, k})$ is closed under multiplication by every $\overline{x_i}$ (since $\overline{x_0^4} = \overline{x_0}\,\overline{x_{n-1}^2} = (\overline{x_0 x_{n-1}})\overline{x_{n-1}} = 0$ when $k < n$, while for $k = n \ge 2$ we have $\overline{x_0^3} = \overline{x_0}(\overline{x_0 x_1}) = \overline{x_0^2 x_1}$, $\overline{x_1^2} = \overline{x_0^2} + \overline{x_0^3}$, so $\overline{x_0^3} + \overline{x_0^4} = \overline{x_0 x_1^2} = (\overline{x_0 x_1})\overline{x_1} = \overline{x_0^2 x_1} = \overline{x_0^3}$, forcing $\overline{x_0^4} = 0$). The $+x_0^3$ term in $x_i^2 - x_0^2 - x_0^3$ ($1 \le i < k$) guarantees nondegeneracy in characteristic $2$: whereas over a field of characteristic $2$ the homogeneous ideal $(x_0 x_1 - x_0^2, x_1^2 - x_0^2)$ satisfies $(x_0 + x_1) x_0 = (x_0 + x_1) x_1 = 0$, putting $x_0 + x_1$ in the socle; with $e_i^2 = e_{n+1} + e_{n+2}$ ($2 \le i \le k$), for any $v = \sum_{j=0}^{n+2} v_j e_j$ killed by $e_1, \ldots, e_n$:
+\begin{itemize}
+\item the $e_1$-coordinate of $e_1 v$ gives $v_0 = 0$;
+\item the $e_{n+1}$-coordinate of $e_1 v$ gives $\sum_{j=1}^k v_j = 0$;
+\item for each $2 \le i \le k$, the $e_{n+1}$-coordinate of $e_i v$ is again $\sum_{j=1}^k v_j = 0$, while the $e_{n+2}$-coordinate of $e_1 v$ is $v_{n+1} = 0$, and then the $e_{n+2}$-coordinate of $e_i v$ is $v_i + v_{n+1} = v_i = 0$ (characteristic-free), whereupon $v_1 = -\sum_{j=2}^k v_j = 0$;
+\item for each $k < i \le n$, the $e_{n+2}$-coordinate of $e_i v$ is $v_i = 0$.
+
+\end{itemize}
+Thus Lemma~\ref{lem:table} applies over \emph{every} field $K$ (including $\mathrm{char}(K) = 2$). For divisibility: for $1 \le i \le k$, $e_{n+1} = e_1 e_i$ (if $i = 1$, $e_1^2$; if $i \ge 2$, $e_1 e_i$), so $e_{n+1} \le e_i$; for $k < i \le n$, every product $e_j e_i$ ($j \ge 1$) lies in $K e_{n+2}$, so $e_{n+1} \not\le e_i$. All other relations follow from filtration/socle structure, giving $(B_{n, k}, \le) \cong L_{n, k}$.
+\end{proof}
+
+Specializing Lemma~\ref{lem:stretched} yields five of the basic lattices of size $5$ and $6$ (and the infinite family $M_n \oplus_{\bot} \mathbf{1} = L_{n, n}$ for all $n \ge 2$):
+\begin{itemize}
+\item $(n, k) = (2, 1)$: the pentagon $N_5$ ($|L| = 5$);
+\item $(n, k) = (2, 2)$: the topped-bottom diamond $\mathbf{1} \oplus B_2 = L_{2, 2}$ ($|L| = 5$, denoted $B_2^\bot$);
+\item $(n, k) = (3, 3)$: $\mathbf{1} \oplus M_3 = L_{3, 3}$ ($|L| = 6$, a new bottom below $M_3$);
+\item $(n, k) = (3, 2)$: $L_{3, 2}$ ($|L| = 6$, $B_2^\bot$ glued to a third coatom between $\bot$ and $\top$);
+\item $(n, k) = (3, 1)$: $L_{3, 1}$ ($|L| = 6$, a $2$-element chain $u < c_0$ in parallel with two singletons $c_1, c_2$ between $\bot$ and $\top$).
+\end{itemize}
+
+\begin{lemma}[Four two-coatom lattices of cardinality $6$]\label{lem:four6}
+Over every field $K$, each of the following four unit-coefficient ideals in $K[x_0, x_1]$ defines a $6$-dimensional reduced Frobenius quotient whose standard monomial basis $B$ forms the indicated $6$-element lattice:
+\begin{enumerate}[label=(\arabic*)]
+\item $I^{(0)} = (x_0^4 - x_1^2,\ x_0 x_1)$, $B = \{\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_0^2}, \overline{x_0^3}, \overline{x_0^4}\}$: the hexagon $H_{3, 1}$ (a $3$-element chain $\overline{x_0^3} < \overline{x_0^2} < \overline{x_0}$ parallel to the singleton $\overline{x_1}$ between $\bot = \overline{x_0^4}$ and $\top = \overline{1}$);
+\item $I^{(1)} = (x_0^3 - x_1^3,\ x_0 x_1)$, $B = \{\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_0^2}, \overline{x_1^2}, \overline{x_0^3}\}$: the symmetric hexagon $H_{2, 2}$ (two disjoint $2$-element chains $\overline{x_0^2} < \overline{x_0}$ and $\overline{x_1^2} < \overline{x_1}$ between $\bot = \overline{x_0^3}$ and $\top = \overline{1}$);
+\item $I^{(2)} = (x_0 x_1 - x_0^3,\ x_1^2)$, $B = \{\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_0^2}, \overline{x_0^3}, \overline{x_0^4}\}$: $\mathbf{1} \oplus N_5$ (the pentagon $N_5$ with a new bottom $\bot = \overline{x_0^4}$ adjoined below its zero element $\overline{x_0^3}$, which lies below both $\overline{x_0^2} < \overline{x_0}$ and $\overline{x_1}$ since $\overline{x_0^3} = \overline{x_0 x_1}$);
+\item $I^{(3)} = (x_0 x_1 - x_0^2,\ x_1^2 - x_0^2 - x_0^4)$, $B = \{\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_0^2}, \overline{x_0^3}, \overline{x_0^4}\}$: $\mathbf{2} \oplus B_2$ (a $3$-element chain $\bot = \overline{x_0^4} < \overline{x_0^3} < \overline{x_0^2}$ lying below both coatoms $\overline{x_0}, \overline{x_1} < \top = \overline{1}$).
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Each case is certified directly by Lemma~\ref{lem:table} on a $6 \times 6$ upper-triangular integral table $(e_0, e_1, e_2, e_3, e_4, e_5)$:
+\begin{itemize}
+\item For $I^{(0)}$: $e_1^2 = e_3$, $e_1 e_3 = e_4$, $e_1 e_4 = e_3^2 = e_2^2 = e_5$, all other positive products $0$; $\mathrm{soc} = K e_5$, and $e_3, e_4$ are not in $A e_2 = K e_2 \oplus K e_5$.
+\item For $I^{(1)}$: $e_1^2 = e_3$, $e_2^2 = e_4$, $e_1 e_3 = e_2 e_4 = e_5$, all other positive products $0$; $\mathrm{soc} = K e_5$, $A e_1 = K e_1 \oplus K e_3 \oplus K e_5$, and $A e_2 = K e_2 \oplus K e_4 \oplus K e_5$.
+\item For $I^{(2)}$: $e_1^2 = e_3$, $e_1 e_3 = e_1 e_2 = e_4$, $e_1 e_4 = e_3^2 = e_2 e_3 = e_5$, and $e_2^2 = e_2 e_4 = 0$ (since in $K[x_0, x_1]/I^{(2)}$, $\overline{x_0^5} = \overline{x_0^2}(\overline{x_0 x_1}) = \overline{x_0^3 x_1} = (\overline{x_0 x_1})\overline{x_1} = \overline{x_0 x_1^2} = 0$); for $v = \sum_{j=0}^5 v_j e_j$, $e_1 v = v_0 e_1 + v_1 e_3 + (v_2 + v_3) e_4 + v_4 e_5 = 0$ and $e_2 v = v_0 e_2 + v_1 e_4 + v_3 e_5 = 0$ force $v_0 = v_1 = v_3 = v_4 = 0$ and hence $v_2 = 0$, so $\mathrm{soc} = K e_5$. We have $e_4 = e_1 e_2 \le e_2$ and $e_4 = e_1 e_3 \le e_3 = e_1^2 \le e_1$, while $e_3 \notin A e_2 = K e_2 \oplus K e_4 \oplus K e_5$, giving $\mathbf{1} \oplus N_5$.
+\item For $I^{(3)}$: $e_1^2 = e_1 e_2 = e_3$, $e_2^2 = e_3 + e_5$, $e_1 e_3 = e_2 e_3 = e_4$, $e_1 e_4 = e_2 e_4 = e_3^2 = e_5$ (in $K[x_0, x_1]/I^{(3)}$, $\overline{x_0^2 x_1} = \overline{x_0^3}$, $\overline{x_0 x_1^2} = \overline{x_0^3}$, while multiplying $x_1^2 = x_0^2 + x_0^4$ by $x_0$ gives $\overline{x_0^3} = \overline{x_0^3} + \overline{x_0^5}$, hence $\overline{x_0^5} = 0$). For $v = \sum_{j=0}^5 v_j e_j$, $e_1 v = 0$ gives $v_0 = 0$, $v_1 + v_2 = 0$, $v_3 = 0$, $v_4 = 0$, and then the $e_5$-coordinate of $e_2 v = (v_1 + v_2) e_3 + v_3 e_4 + (v_2 + v_4) e_5 = 0$ gives $v_2 = 0$ (hence $v_1 = 0$) in every characteristic, including $\mathrm{char}(K) = 2$. We have $e_5 < e_4 < e_3$ and $e_3 = e_1^2 = e_1 e_2 < e_1, e_2$, giving $\mathbf{2} \oplus B_2$.
+\end{itemize}
+\end{proof}
+
+\subsection{Complete classification for $|L| \le 6$}\label{subsec:class6}
+
+\begin{theorem}[\leandecl{realizable\lu lattice\lu iff\lu of\lu card\lu le\lu six}]\label{thm:class6}
+Let $K$ be any field and let $L$ be a finite lattice with $|L| \le 6$. The following are equivalent:
+\begin{enumerate}[label=(\arabic*)]
+\item $L$ is unit-coefficient realizable over $K$;
+\item $L$ is realizable over $K$;
+\item $|L| \ge 2$, $L$ is coatomic, and for every coatom $c \lessdot \top$, the exclusive lower set $E(c)$ is a chain.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Clearly (1) $\implies$ (2), and (2) $\implies$ (3) is Theorem~\ref{thm:excl}. Assume (3), and set $d = |L| \in \{2, 3, 4, 5, 6\}$. Since $L$ is a finite nonempty lattice, $L$ has a top element $\top$ and a bottom element $\bot$ with $\bot < \top$. Let $C = \{c \in L : c \lessdot \top\}$ be the set of coatoms, of size $n = |C| \ge 1$ (nonempty because $\bot < \top$ and $L$ is coatomic), and let
+
+\[
+  R = L \setminus (\{\top, \bot\} \cup C)
+\]
+
+be the set of \emph{interior} elements. Note that $C$ is an antichain, every $x \in R$ satisfies $\bot < x < \top$ and lies below at least one $c \in C$ (with $x < c$), and $\bot \notin C$ if and only if $R \ne \emptyset$ or $n \ge 2$:
+\begin{itemize}
+\item If $\bot \in C$, then since $C$ is an antichain and $\bot \le c$ for all $c \in C$, we have $C = \{\bot\}$, $R = \emptyset$, and $L = \{\top, \bot\} \cong C_2$, realized by $K[x_0]/(x_0^2)$ (Proposition~\ref{prop:onevar}).
+
+\end{itemize}
+Assume henceforth that $\bot \notin C$, so $\{\top\}$, $\{\bot\}$, $C$, and $R$ partition $L$ and $d = 2 + n + |R|$ with $|R| \le 4 - n$.
+
+\begin{itemize}
+\item \emph{Case 1: $n = 1$.} Let $C = \{c_0\}$. Every $x < \top$ satisfies $x \le c_0$, so $E(c_0) = L \setminus \{\top\}$. By hypothesis $E(c_0)$ is a chain, hence $L$ is a $d$-element chain $C_d$ ($3 \le d \le 6$), realized by $K[x_0]/(x_0^d)$ (Proposition~\ref{prop:onevar}).
+
+\item \emph{Case 2: $|R| = 0$ and $n \ge 2$.} Then $L = \{\top, \bot\} \cup C$ with $C$ an antichain of size $n = d - 2 \in \{2, 3, 4\}$, so $L \cong M_n$, realized by the unit-coefficient diamond ideal $D_n$ of Theorem~B(2) (see Proposition~\ref{prop:socle}).
+
+\item \emph{Case 3: $|R| = 1$ and $n \ge 2$.} Let $R = \{u\}$, and let $k = |\{c \in C : u \le c\}|$. Since $u < \top$ is coatomic and $u \notin C$, we have $1 \le k \le n$, and $n = d - 3 \in \{2, 3\}$. Relabeling $C = \{c_0, \ldots, c_{n-1}\}$ so that $u < c_0, \ldots, c_{k-1}$ and $u \not\le c_k, \ldots, c_{n-1}$, the lattice $L$ is order-isomorphic to $L_{n, k}$ (since $C$ is an antichain and $\bot < u < c_i < \top$ for $i < k$, $\bot < c_j < \top$ for $j \ge k$). Lemma~\ref{lem:stretched} realizes $L_{n, k}$ by the unit-coefficient ideal $I_{n, k}$ (covering $(n, k) = (2, 1), (2, 2)$ at $d = 5$ and $(3, 1), (3, 2), (3, 3)$ at $d = 6$).
+
+\item \emph{Case 4: $|R| = 2$ and $n \ge 2$.} Since $2 + n + 2 = d \le 6$, this forces $d = 6$ and $n = 2$. Write $C = \{c_0, c_1\}$ and $R = \{u, v\}$ ($u \ne v$). For each $x \in R$, define its coatom-support $S(x) = \{i \in \{0, 1\} : x \le c_i\}$, which is nonempty.
+
+\begin{itemize}
+\item \emph{Subcase 4a: $u$ and $v$ are comparable.} Without loss of generality $\bot < v < u < \top$. Note that $S(u) \subseteq S(v)$ by transitivity.
+\begin{itemize}
+\item If $|S(u)| = 2$ (so $S(u) = S(v) = \{0, 1\}$), then $\bot < v < u < c_0, c_1 < \top$, which is $\mathbf{2} \oplus B_2$, realized by $I^{(3)}$ in Lemma~\ref{lem:four6}(4).
+\item If $|S(u)| = 1$ and $|S(v)| = 2$, relabel $C$ so $S(u) = \{0\}$ and $S(v) = \{0, 1\}$; then $\bot < v < u < c_0 < \top$ and $v < c_1 < \top$ with $u \not\le c_1$, which is $\mathbf{1} \oplus N_5$, realized by $I^{(2)}$ in Lemma~\ref{lem:four6}(3).
+\item If $|S(u)| = |S(v)| = 1$, then $S(u) = S(v)$, say $\{0\}$; then $\bot < v < u < c_0 < \top$ and $\bot < c_1 < \top$ with no relations between $\{v, u, c_0\}$ and $c_1$, which is $H_{3, 1}$, realized by $I^{(0)}$ in Lemma~\ref{lem:four6}(1).
+
+\end{itemize}
+\item \emph{Subcase 4b: $u$ and $v$ are incomparable.} Observe first that $|S(x)| = 2$ is impossible for either element unless the other has $|S| = 1$: indeed, if $S(u) = S(v) = \{0, 1\}$, then $u$ and $v$ are both lower bounds of $\{c_0, c_1\}$, so their join $w = u \vee v$ satisfies $u < w \le c_0$ and $w \le c_1$; since $c_0$ and $c_1$ are incomparable, $w < c_0$, forcing $w \in R = \{u, v\}$, contradicting $u < w$ and $v < w$. Thus at most one of $u, v$ has $|S| = 2$.
+\begin{itemize}
+\item If neither has $|S| = 2$, so $|S(u)| = |S(v)| = 1$, then $S(u) \ne S(v)$: for if $S(u) = S(v) = \{i\}$, then $u, v \in E(c_i)$, contradicting the hypothesis that $E(c_i)$ is a chain. Relabeling $C$ so $S(u) = \{0\}$ and $S(v) = \{1\}$ yields two disjoint chains $\bot < u < c_0 < \top$ and $\bot < v < c_1 < \top$, which is $H_{2, 2}$, realized by $I^{(1)}$ in Lemma~\ref{lem:four6}(2).
+\item If exactly one has $|S| = 2$, relabel $\{u, v\}$ and $C$ so that $S(u) = \{0\}$ and $S(v) = \{0, 1\}$. Then $\bot < u < c_0 < \top$, $\bot < v < c_0, c_1 < \top$, and $u, v$ are incomparable, which is the direct product $C_3 \times C_2$ (with $C_3 = \{2 < 1 < 0\}$ and $C_2 = \{1 < 0\}$: $\top = (0, 0)$, $c_0 = (1, 0)$, $c_1 = (0, 1)$, $u = (2, 0)$, $v = (1, 1)$, $\bot = (2, 1)$). Since $C_3$ and $C_2$ are unit-coefficient realizable by $(x_0^3)$ and $(x_0^2)$, Theorem~\ref{thm:prod} realizes $C_3 \times C_2$ by $(x_0^3, x_1^2) \subseteq K[x_0, x_1]$.
+
+\end{itemize}
+\end{itemize}
+\end{itemize}
+Since $|R| \le 4 - n \le 2$ whenever $n \ge 2$, Cases 1--4 are exhaustive.
+\end{proof}
+
+Table~\ref{tab:six} summarizes all $24$ isomorphism types of finite lattices with $2 \le |L| \le 6$ (compare Gr\''atzer \cite[Chapter I]{Gra11}), giving a unit-coefficient realizing ideal over every field $K$ for each of the $18$ realizable types and the failing coatom $c$ with non-chain $E(c)$ for each of the $6$ non-realizable types.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete classification of the $24$ isomorphism types of finite lattices with $2 \le |L| \le 6$ ($18$ unit-coefficient realizable over every field $K$, $6$ realizable over no field).}\label{tab:six}
+\footnotesize
+\begin{tabular}{@{}clcll@{}}
+\toprule
+$|L|$ & Lattice $L$ & $|C|$ & Real. & Unit-coefficient ideal (any $K$) or failing $E(c)$ \\
+\midrule
+$2$ & $C_2$ & $1$ & Yes & $(x_0^2) \subseteq K[x_0]$ \\
+$3$ & $C_3$ & $1$ & Yes & $(x_0^3) \subseteq K[x_0]$ \\
+$4$ & $C_4$ & $1$ & Yes & $(x_0^4) \subseteq K[x_0]$ \\
+$4$ & $B_2 = M_2$ & $2$ & Yes & $(x_0^2, x_1^2)$ or $(x_1^2 - x_0^2, x_0 x_1) \subseteq K[x_0, x_1]$ \\
+$5$ & $C_5$ & $1$ & Yes & $(x_0^5) \subseteq K[x_0]$ \\
+$5$ & $M_3$ & $3$ & Yes & $(x_1^2 - x_0^2, x_2^2 - x_0^2, x_0 x_1, x_0 x_2, x_1 x_2) \subseteq P_3$ \\
+$5$ & $N_5 = L_{2, 1}$ & $2$ & Yes & $(x_0^3 - x_1^2, x_0 x_1)$ or $I_{2, 1} \subseteq K[x_0, x_1]$ \\
+$5$ & $\mathbf{1} \oplus B_2 = L_{2, 2}$ & $2$ & Yes & $(x_0 x_1 - x_0^2, x_1^2 - x_0^2 - x_0^3) \subseteq K[x_0, x_1]$ \\
+$5$ & $B_2 \oplus \mathbf{1}$ & $1$ & No & unique $c$: $E(c) \cong B_2$ not a chain \\
+$6$ & $C_6$ & $1$ & Yes & $(x_0^6) \subseteq K[x_0]$ \\
+$6$ & $M_4$ & $4$ & Yes & $D_4 = (x_i^2 - x_0^2, x_i x_j) \subseteq P_4$ \\
+$6$ & $C_3 \times C_2$ & $2$ & Yes & $(x_0^3, x_1^2) \subseteq K[x_0, x_1]$ \\
+$6$ & $\mathbf{1} \oplus M_3 = L_{3, 3}$ & $3$ & Yes & $I_{3, 3} \subseteq P_3$ (Lemma~\ref{lem:stretched}) \\
+$6$ & $L_{3, 2}$ & $3$ & Yes & $I_{3, 2} \subseteq P_3$ (Lemma~\ref{lem:stretched}) \\
+$6$ & $L_{3, 1}$ & $3$ & Yes & $I_{3, 1} \subseteq P_3$ (Lemma~\ref{lem:stretched}) \\
+$6$ & $H_{3, 1}$ & $2$ & Yes & $(x_0^4 - x_1^2, x_0 x_1) \subseteq K[x_0, x_1]$ \\
+$6$ & $H_{2, 2}$ & $2$ & Yes & $(x_0^3 - x_1^3, x_0 x_1) \subseteq K[x_0, x_1]$ \\
+$6$ & $\mathbf{1} \oplus N_5$ & $2$ & Yes & $(x_0 x_1 - x_0^3, x_1^2) \subseteq K[x_0, x_1]$ \\
+$6$ & $\mathbf{2} \oplus B_2$ & $2$ & Yes & $(x_0 x_1 - x_0^2, x_1^2 - x_0^2 - x_0^4) \subseteq K[x_0, x_1]$ \\
+$6$ & $M_3 \oplus \mathbf{1}$ & $1$ & No & unique $c$: $E(c) \cong M_3$ not a chain \\
+$6$ & $N_5 \oplus \mathbf{1}$ & $1$ & No & unique $c$: $E(c) \cong N_5$ not a chain \\
+$6$ & $\mathbf{1} \oplus B_2 \oplus \mathbf{1}$ & $1$ & No & unique $c$: $E(c) \cong \mathbf{1} \oplus B_2$ not a chain \\
+$6$ & $B_2 \oplus \mathbf{2}$ & $1$ & No & unique $c$: $E(c) \cong B_2 \oplus \mathbf{1}$ not a chain \\
+$6$ & $(B_2 \oplus \mathbf{1}) \parallel C_1$ & $2$ & No & coatom $c_0$: $E(c_0)$ has $2$ incomparable elements \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Note the asymmetry with respect to order duality already at $|L| = 5$ ($\mathbf{1} \oplus B_2$ is realizable while its dual $B_2 \oplus \mathbf{1}$ is not) and among non-modular lattices at $|L| = 6$:
+
+\begin{corollary}[\leandecl{exists\lu realizable\lu orderDual\lu not\lu realizable}]\label{cor:dual}
+There exists a finite lattice $L$ of cardinality $6$ (namely $L = \mathbf{1} \oplus N_5$) that is unit-coefficient realizable over every field $K$, whereas its order dual $L^{\mathrm{op}} \cong N_5 \oplus \mathbf{1}$ is not realizable over any field $K$.
+\end{corollary}
+
+\begin{proof}
+By Lemma~\ref{lem:four6}(3), $L = \mathbf{1} \oplus N_5$ is unit-coefficient realizable over every field $K$. Its order dual $L^{\mathrm{op}} \cong N_5 \oplus \mathbf{1}$ has a unique coatom $c$ (the dual of the unique atom of $\mathbf{1} \oplus N_5$), and $E(c) = L^{\mathrm{op}} \setminus \{\top\} \cong N_5$ contains two incomparable elements, so Theorem~\ref{thm:excl}(3) shows $L^{\mathrm{op}}$ is not realizable over any field $K$.
+\end{proof}
+
+\section{Beyond Size $6$: Macaulay Persistence Obstruction and Atom Excess}\label{sec:beyond}
+
+\subsection{Non-realizability of the $7$-element stacked diamond $B_2 \circ B_2$}\label{subsec:stacked}
+
+In view of Theorem~\ref{thm:class6}, it is natural to ask whether the exclusive-coatom chain law characterizes realizable finite lattices of \emph{all} cardinalities. The answer is negative already at cardinality $7$. Define the \emph{stacked diamond} (\leandecl{StackedDiamond}, \leandecl{stackedDiamondLe})
+
+\[
+  L_7 = B_2 \circ B_2 = \{\top,\ c_0,\ c_1,\ m,\ a_0,\ a_1,\ \bot\}
+\]
+
+with Hasse cover relations $\bot \lessdot a_0, a_1 \lessdot m \lessdot c_0, c_1 \lessdot \top$ ($c_0, c_1$ incomparable and $a_0, a_1$ incomparable). Then $|L_7| = 7$, $L_7$ is a modular (even distributive-glued) coatomic bounded lattice with coatoms $c_0, c_1$, and $E(c_0) = \{c_0\}$, $E(c_1) = \{c_1\}$ are singleton chains.
+
+\begin{theorem}[\leandecl{not\lu realizable\lu stacked\lu diamond}]\label{thm:stacked}
+For every field $K$, the $7$-element stacked diamond $L_7 = B_2 \circ B_2$ is not realizable over $K$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $I \subseteq P_n$ is a reduced Frobenius quotient over $K$ with monomial $K$-basis $B$ of $A = P_n/I$ and an order isomorphism $(B, \le) \cong L_7$; identify $B$ with $\{\top, c_0, c_1, m, a_0, a_1, \bot\} \subseteq A$. Then $\dim_K A = |B| = 7$, $\top = \overline{1}$, and by Theorem~\ref{thm:excl}(2) the number of coatoms is $n = 2$ with $\{c_0, c_1\} = \{\overline{x_0}, \overline{x_1}\}$. Let $\mathfrak{m} = (\overline{x_0}, \overline{x_1}) = (c_0, c_1)$ be the maximal ideal of $A$. By Lemma~\ref{lem:filt}(1),
+
+\[
+  \dim_K(\mathfrak{m}^2) = 7 - 1 - 2 = 4.
+\]
+
+\emph{Step 1: Locate $\{m, a_0, a_1, \bot\}$ in the $\mathfrak{m}$-adic filtration.} Because $m < c_0$, we have $m = r c_0$ for some $r \in A$. If $r \notin \mathfrak{m}$, then $r \in A^\times$ by Lemma~\ref{lem:local}(2) and $c_0 = r^{-1} m \le m$, contradicting $m < c_0$. Hence $r \in \mathfrak{m}$ and $m = r c_0 \in \mathfrak{m}^2$. By the exact same argument, for each $i \in \{0, 1\}$, $a_i < m$ gives $a_i = r_i m$ with $r_i \in \mathfrak{m}$ (otherwise $r_i \in A^\times$ and $m \le a_i$), so $a_i \in \mathfrak{m} \cdot \mathfrak{m}^2 = \mathfrak{m}^3$; and $\bot < a_0$ gives $\bot = r_\bot a_0$ with $r_\bot \in \mathfrak{m}$, so $\bot \in \mathfrak{m}^4 \subseteq \mathfrak{m}^3$.
+
+Thus the three linearly independent basis elements $a_0, a_1, \bot$ all lie in $\mathfrak{m}^3$, giving $\dim_K(\mathfrak{m}^3) \ge 3$. On the other hand $\mathfrak{m}^2 \ne 0$, so Lemma~\ref{lem:filt}(2) gives $\dim_K(\mathfrak{m}^3) < \dim_K(\mathfrak{m}^2) = 4$. Therefore
+
+\[
+  \dim_K(\mathfrak{m}^3) = 3, \qquad \dim_K(\mathfrak{m}^2/\mathfrak{m}^3) = 1.
+\]
+
+\emph{Step 2: Macaulay persistence in embedding dimension $2$.} When $I$ is homogeneous, Macaulay's growth theorem \cite{Mac27} (see Stanley \cite[Theorem 2.2]{Sta78}; Bruns and Herzog \cite[Theorem~\ref{thm:Id}.10]{BH98}) states directly that $\dim_K A_2 = 1$ implies $\dim_K A_k \le 1$ for all $k \ge 2$; we give the elementary self-contained local proof valid for \emph{all} (not necessarily homogeneous) ideals $I \subseteq J^2$. Set $g_0 = \overline{x_0}$ and $g_1 = \overline{x_1}$. Since $\dim_K(\mathfrak{m}^2/\mathfrak{m}^3) = 1$, each of the three quadratic generators $g_0^2, g_0 g_1, g_1^2$ spans $\mathfrak{m}^2$ modulo $\mathfrak{m}^3$ or lies in $\mathfrak{m}^3$, and not all three lie in $\mathfrak{m}^3$. We claim that there exist $y \in \{g_0, g_1\}$ and $w \in \mathfrak{m}^2$ such that $\mathfrak{m}^2 = Aw$ is a \emph{principal} ideal and, more sharply, $\mathfrak{m}^{2+t} = A(y^t w)$ for all $t \ge 0$.
+
+Indeed, $\mathfrak{m}^2 = (g_0^2, g_0 g_1, g_1^2)$. Since $\mathfrak{m}^2/\mathfrak{m}^3$ is $1$-dimensional and spanned by $\{g_0^2, g_0 g_1, g_1^2\}$, at least one of $g_0^2, g_0 g_1, g_1^2$ lies outside $\mathfrak{m}^3$. Pick $w \in \{g_0^2, g_0 g_1, g_1^2\} \setminus \mathfrak{m}^3$, so $\mathfrak{m}^2 = K w + \mathfrak{m}^3$. For any ideal $U$ with $\mathfrak{m}^2 = A w + \mathfrak{m}^3$, Nakayama's lemma immediately implies $\mathfrak{m}^2 = A w$ (since $M' = \mathfrak{m}^2 / A w$ satisfies $\mathfrak{m} M' = (\mathfrak{m}^3 + A w)/A w = M'$ and $\mathfrak{m}$ is nilpotent, so $M' = 0$). In particular:
+
+\begin{enumerate}[label=(\arabic*)]
+\item $\mathfrak{m}^2 = A w$ is principal.
+\item Multiplying $\mathfrak{m}^2 = A w$ by $\mathfrak{m}$ gives $\mathfrak{m}^3 = \mathfrak{m} w = A(g_0 w) + A(g_1 w)$, and by induction $\mathfrak{m}^{2+t} = \mathfrak{m}^t w$ for all $t \ge 0$.
+\item Now establish a linear relation between $g_0 w$ and $g_1 w$ modulo $\mathfrak{m}^4$:
+\begin{itemize}
+\item \emph{Case A: $w = g_0 g_1 \notin \mathfrak{m}^3$.} Write $g_0^2 \equiv \alpha g_0 g_1 \pmod{\mathfrak{m}^3}$ and $g_1^2 \equiv \beta g_0 g_1 \pmod{\mathfrak{m}^3}$ with $\alpha, \beta \in K$. Multiplying the first congruence by $g_1$ and the second by $g_0$ yields
+     \[
+  g_0 w = g_0^2 g_1 \equiv \alpha g_0 g_1^2 = \alpha g_1 w \pmod{\mathfrak{m}^4},
+\]
+     so $\mathfrak{m}^3 = K(g_1 w) + \mathfrak{m}^4$, whence $\mathfrak{m}^3 = A(g_1 w)$ by Nakayama. Even more, $g_0(g_1 w) \equiv \alpha g_1(g_1 w)$: multiplying $g_0 w \equiv \alpha g_1 w \pmod{\mathfrak{m}^4}$ by $g_1^{t-1}$ gives $g_0 g_1^{t-1} w \equiv \alpha g_1^t w \pmod{\mathfrak{m}^{3+t}}$, so by induction $\mathfrak{m}^{2+t} = A(g_1^t w)$ for all $t \ge 0$.
+\item \emph{Case B: $g_0 g_1 \in \mathfrak{m}^3$ and (by symmetry between $g_0$ and $g_1$) $w = g_0^2 \notin \mathfrak{m}^3$.} Write $g_1^2 \equiv \gamma g_0^2 \pmod{\mathfrak{m}^3}$ ($\gamma \in K$). Since $g_0 g_1 \in \mathfrak{m}^3$, we have $g_1 w = g_0(g_0 g_1) \in \mathfrak{m}^4$ directly, so $\mathfrak{m}^3 = K(g_0 w) + \mathfrak{m}^4$, and multiplying by $g_0^{t-1}$ gives $g_1 g_0^{t-1} w = g_0^t(g_0 g_1) \in \mathfrak{m}^{3+t}$, whence by induction $\mathfrak{m}^{2+t} = A(g_0^t w)$ for all $t \ge 0$.
+
+\end{itemize}
+\end{enumerate}
+In both cases, there exists $y \in \{g_0, g_1\}$ such that $\mathfrak{m}^{2+t} = A(y^t w)$ is principal for all $t \ge 0$, and hence $\dim_K(\mathfrak{m}^{2+t}/\mathfrak{m}^{3+t}) \le 1$ for all $t \ge 0$ (since $A/\mathfrak{m} \cong K$).
+
+\emph{Step 3: Contradiction from incomparability of $a_0$ and $a_1$.} Since $\mathfrak{m}$ is nilpotent and $a_0, a_1 \in \mathfrak{m}^3 \setminus \{0\}$, for each $i \in \{0, 1\}$ there is a unique integer $t_i \ge 1$ such that $a_i \in \mathfrak{m}^{2+t_i} \setminus \mathfrak{m}^{3+t_i}$. Write $a_i = u_i (y^{t_i} w)$ with $u_i \in A$. If $u_i \in \mathfrak{m}$, then $a_i \in \mathfrak{m} \cdot \mathfrak{m}^{2+t_i} = \mathfrak{m}^{3+t_i}$, a contradiction; thus $u_i \in A^\times$ by Lemma~\ref{lem:local}(2), so $A a_i = A(y^{t_i} w) = \mathfrak{m}^{2+t_i}$. Without loss of generality $t_0 \le t_1$; then
+
+\[
+  a_1 \in \mathfrak{m}^{2+t_1} \subseteq \mathfrak{m}^{2+t_0} = A a_0,
+\]
+
+so $a_1 \le a_0$, contradicting the incomparability of $a_0$ and $a_1$ in $L_7$.
+\end{proof}
+
+\begin{remark}\label{rem:stacked}
+The same proof excludes every finite lattice $L$ whose coatoms satisfy $|C| = 2$ and for which $L \setminus (\{\top\} \cup C)$ has a unique maximum element $m$ (forcing $\dim_K(\mathfrak{m}^2/\mathfrak{m}^3) = 1$) without being a chain below $m$. Indeed, in the graded case Macaulay's growth bound $\dim_K A_2 = 1 \implies \dim_K A_k \le 1$ ($k \ge 2$) applies in every embedding dimension $n \ge 2$, forbidding any stacked lattice $B_2 \circ M_n$ ($|L| = n + 5$) with $\dim_K(\mathfrak{m}^2/\mathfrak{m}^3) = 1$.
+\end{remark}
+
+\subsection{An $8$-element realizable lattice with $4$ atoms and $3$ coatoms}\label{subsec:atoms}
+
+For every homogeneous complete intersection $K[x_0, \ldots, x_{n-1}]/(x_0^{a_0}, \ldots, x_{n-1}^{a_{n-1}})$ ($a_i \ge 2$), the lattice $C_{a_0} \times \cdots \times C_{a_{n-1}}$ is self-dual and has exactly $n$ atoms and $n$ coatoms; likewise, all $18$ realizable lattices with $|L| \le 6$ satisfy $|\mathrm{Atoms}(L)| \le |\mathrm{Coatoms}(L)|$ (since the only non-self-dual asymmetry at $|L| \le 6$ attaches a single atom at the bottom, reducing $|\mathrm{Atoms}(L)|$ to $1$). One might therefore conjecture that $|\mathrm{Atoms}(L)| \le |\mathrm{Coatoms}(L)|$ holds for every realizable lattice $L$ (as duality between $1$ and the socle might suggest that multiplication by $x_0, \ldots, x_{n-1}$ creates at most $n$ elements covering $\bot$). This fails at dimension $8$, uniformly over every field $K$:
+
+\begin{theorem}\label{thm:atoms}
+Let $K$ be any field. In $K[x_0, x_1, x_2]$, consider the non-homogeneous unit-coefficient ideal (formalized in \leandecl{exists\lu realizable\lu more\lu atoms\lu than\lu coatoms})
+
+\[
+  I_8 = \bigl(x_0 x_1 - x_0^2 - x_0 x_2,\ x_1^2 - x_0^2 - x_0 x_2,\ x_1 x_2,\ x_0^3,\ x_2^3\bigr).
+\]
+
+Then $A_8 = K[x_0, x_1, x_2]/I_8$ is an $8$-dimensional reduced Frobenius quotient with socle $K\,\overline{x_0^2 x_2}$ and monomial $K$-basis
+
+\[
+  (e_0, e_1, e_2, e_3, e_4, e_5, e_6, e_7) = \bigl(\overline{1},\ \overline{x_0},\ \overline{x_1},\ \overline{x_2},\ \overline{x_0^2},\ \overline{x_0 x_2},\ \overline{x_2^2},\ \overline{x_0^2 x_2}\bigr)
+\]
+
+forming a bounded lattice $L_8$ with exactly $4$ atoms $\{e_2, e_4, e_5, e_6\}$ and $3$ coatoms $\{e_1, e_2, e_3\}$ (so $|\mathrm{Atoms}(L_8)| = 4 > 3 = |\mathrm{Coatoms}(L_8)|$).
+\end{theorem}
+
+\begin{proof}
+Every generator of $I_8$ lies in $J^2$ and has all nonzero coefficients in $\{-1, 1\}$. In $A_8$, from $x_0 x_1 = x_0^2 + x_0 x_2$, $x_1^2 = x_0^2 + x_0 x_2$, $x_1 x_2 = 0$, $x_0^3 = 0$, and $x_2^3 = 0$, we derive all cubic and quartic reductions without using any division in $K$: multiplying $x_0 x_1 = x_0^2 + x_0 x_2$ by $x_2$ yields $0 = \overline{x_0^2 x_2} + \overline{x_0 x_2^2}$, so $\overline{x_0 x_2^2} = -\overline{x_0^2 x_2}$; multiplying $x_0 x_1 = x_0^2 + x_0 x_2$ and $x_1^2 = x_0^2 + x_0 x_2$ by $x_0$ yields $\overline{x_0^2 x_1} = \overline{x_0^2 x_2}$ and $\overline{x_0 x_1^2} = \overline{x_0^2 x_2}$; multiplying $x_1^2 = x_0^2 + x_0 x_2$ by $x_1$ yields $\overline{x_1^3} = \overline{x_0^2 x_1} + 0 = \overline{x_0^2 x_2}$; multiplying $x_1^2 = x_0^2 + x_0 x_2$ by $x_2$ yields $0 = \overline{x_0^2 x_2} - \overline{x_0^2 x_2}$; and $\overline{x_0^2 x_2^2} = \overline{x_0}(-\overline{x_0^2 x_2}) = -\overline{x_0^3 x_2} = 0$. Thus the complete list of nonzero positive products is:
+
+\[
+  e_1^2 = e_4,\quad e_1 e_2 = e_2^2 = e_4 + e_5,\quad e_1 e_3 = e_5,\quad e_3^2 = e_6,
+\]
+
+\[
+  e_1 e_5 = e_2 e_4 = e_3 e_4 = e_7,\quad e_1 e_6 = e_3 e_5 = -e_7,
+\]
+
+with all remaining products $0$ (symmetric in the two factors). Every index strictly increases, all triple products agree (the only index reachable in two positive steps is $e_7$, matching the identities just verified), all five generators of $I_8$ vanish under $\Phi(x_i) = e_{i+1}$, and $W = K\text{-}\mathrm{span}\{e_0, \ldots, e_7\}$ is closed under multiplication by $\overline{x_0}, \overline{x_1}, \overline{x_2}$. Let us verify the socle condition (3) of Lemma~\ref{lem:table} over \emph{every} field $K$: for $v = \sum_{j=0}^7 v_j e_j$,
+\begin{itemize}
+\item $e_1 v = v_0 e_1 + (v_1 + v_2) e_4 + (v_2 + v_3) e_5 + (v_5 - v_6) e_7 = 0 \implies v_0 = 0,\ v_1 + v_2 = 0,\ v_2 + v_3 = 0,\ v_5 = v_6$;
+\item $e_2 v = v_0 e_2 + (v_1 + v_2)(e_4 + e_5) + v_4 e_7 = 0 \implies v_4 = 0$;
+\item $e_3 v = v_0 e_3 + v_1 e_5 + v_3 e_6 + (v_4 - v_5) e_7 = 0 \implies v_1 = 0,\ v_3 = 0,\ v_4 = v_5$.
+
+\end{itemize}
+Together these give $v_0 = v_1 = v_2 = v_3 = v_4 = v_5 = v_6 = 0$ (no division by any integer is used, so this holds in every characteristic), while $e_1 e_7 = e_2 e_7 = e_3 e_7 = 0$. Hence $A_8 \cong T_K(c)$ is an $8$-dimensional reduced Frobenius quotient.
+
+Now compute the principal ideals $A_8 e_b$ for each $b \in \{0, \ldots, 7\}$:
+\begin{itemize}
+\item $A_8 e_0 = A_8$, containing all $e_0, \ldots, e_7$;
+\item $A_8 e_1 = K\text{-}\mathrm{span}\{e_1, e_4, e_5, e_7\}$ (since $e_1^2 = e_4$, $e_3 e_1 = e_5$, $e_5 e_1 = e_7$, and $e_2 e_1 = e_4 + e_5$, $e_6 e_1 = -e_7$), containing $\{e_1, e_4, e_5, e_7\}$;
+\item $A_8 e_2 = K\text{-}\mathrm{span}\{e_2, e_4 + e_5, e_7\}$ (since $e_1 e_2 = e_2^2 = e_4 + e_5$, $e_4 e_2 = e_7$, and $e_3 e_2 = e_5 e_2 = e_6 e_2 = 0$); because neither $e_4$ nor $e_5$ is a scalar multiple of $e_4 + e_5$, the intersection $B_8 \cap A_8 e_2$ is \emph{only} $\{e_2, e_7\}$;
+\item $A_8 e_3 = K\text{-}\mathrm{span}\{e_3, e_5, e_6, e_7\}$ (since $e_1 e_3 = e_5$, $e_3^2 = e_6$, $e_4 e_3 = e_7$, $e_5 e_3 = -e_7$), containing $\{e_3, e_5, e_6, e_7\}$;
+\item for each $b \in \{4, 5, 6\}$, $A_8 e_b = K e_b \oplus K e_7$, containing $\{e_b, e_7\}$;
+\item $A_8 e_7 = K e_7$, containing $\{e_7\}$.
+
+\end{itemize}
+Thus the complete list of strict cover relations of $L_8 = (B_8, \le)$ is:
+
+\[
+  e_7 \lessdot e_4 \lessdot e_1 \lessdot e_0,\qquad e_7 \lessdot e_5 \lessdot e_1, e_3 \lessdot e_0,\qquad e_7 \lessdot e_6 \lessdot e_3 \lessdot e_0,\qquad e_7 \lessdot e_2 \lessdot e_0.
+\]
+
+(Equivalently, $L_8$ is obtained from the $7$-element glue of two copies of $B_2$ sharing an edge---namely $\{e_0, e_1, e_3, e_4, e_5, e_6, e_7\}$, which is the standard $7$-element sublattice of $C_3 \times C_3$ without $(2, 0)$-corner---by attaching the isolated length-$2$ element $e_2$ directly between $\bot = e_7$ and $\top = e_0$. In $C_3 \times C_3$ alone, $e_1$ and $e_3$ have unique meet $e_5$, and every incomparable pair has a unique join and meet: $e_4 \vee e_5 = e_1$, $e_5 \vee e_6 = e_3$, $e_4 \vee e_6 = e_0$, $e_1 \wedge e_3 = e_5$, and all other incomparable pairs have join $e_0$ and meet $e_7$.) Hence $L_8$ is a bounded lattice whose coatoms (elements covered by $e_0$) are $\{e_1, e_2, e_3\}$ (cardinality $3$) and whose atoms (elements covering $e_7$) are $\{e_2, e_4, e_5, e_6\}$ (cardinality $4$). Notice the mechanism: the ideal $A_8 e_2$ has dimension $3$ and descends to the socle via the diagonal sum $e_4 + e_5 = \overline{x_0^2 + x_0 x_2}$, which is invisible to the monomial basis $B_8$, making $e_2$ simultaneously an atom and a coatom while $e_1$ and $e_3$ support the three degree-$2$ atoms $e_4, e_5, e_6$.
+\end{proof}
+
+\section{Question 2b: Non-Determination up to Ring Isomorphism and Small Fields}\label{sec:nondet}
+
+\subsection{Arbitrarily large non-isomorphic families over every field $K$}\label{subsec:family}
+
+To separate Frobenius quotients sharing the exact same monomial divisibility lattice over \emph{every} field $K$ (including algebraically closed fields and $\mathbb{F}_2$, $\mathbb{F}_3$) and even up to arbitrary \emph{unital ring isomorphism} (not merely $K$-algebra isomorphism, thereby remaining invariant under $\mathrm{Aut}(K)$), we build a pair of $6$-dimensional building blocks realizing $C_3 \times C_2$:
+
+\[
+  Q^{(1)} = (x_0^3,\ x_1^2), \qquad Q^{(0)} = (x_0^3,\ x_1^2 - x_0 x_1) \subseteq K[x_0, x_1],
+\]
+
+with $R^{(1)} = K[x_0, x_1]/Q^{(1)}$ and $R^{(0)} = K[x_0, x_1]/Q^{(0)}$.
+
+\begin{lemma}[The two $C_3 \times C_2$ building blocks]\label{lem:blocks}
+For every field $K$, both $Q^{(1)}$ and $Q^{(0)}$ are $6$-dimensional unit-coefficient reduced Frobenius quotients with standard monomial basis
+
+\[
+  (e_0, e_1, e_2, e_3, e_4, e_5) = \bigl(\overline{1},\ \overline{x_0},\ \overline{x_1},\ \overline{x_0^2},\ \overline{x_0 x_1},\ \overline{x_0^2 x_1}\bigr)
+\]
+
+whose divisibility lattice $(B, \le)$ is isomorphic to $C_3 \times C_2$. In $R^{(1)}$, the element $y = \overline{x_1} \in \mathfrak{m} \setminus \mathfrak{m}^2$ satisfies $y^2 = 0$; in $R^{(0)}$, for every $u = \alpha e_1 + \beta e_2 + w \in \mathfrak{m}$ ($w \in \mathfrak{m}^2$) with $u^2 = 0$, we have $\alpha = \beta = 0$, i.e., $u \in \mathfrak{m}^2$.
+\end{lemma}
+
+\begin{proof}
+Both algebras are certified by Lemma~\ref{lem:table} on $e_0, \ldots, e_5$: the common nonzero positive products are $e_1^2 = e_3$, $e_1 e_2 = e_4$, $e_1 e_4 = e_2 e_3 = e_5$, while $e_2^2 = 0$ in $R^{(1)}$ and $e_2^2 = e_4$ (with $e_2 e_4 = e_5$, since $\overline{x_0 x_1^2} = \overline{x_0^2 x_1}$ and $\overline{x_1^3} = \overline{x_0 x_1^2} = \overline{x_0^2 x_1}$) in $R^{(0)}$. In both $R^{(1)}$ and $R^{(0)}$, $\mathrm{soc} = K e_5$ (for $R^{(0)}$: $e_1 v = v_0 e_1 + v_1 e_3 + v_2 e_4 + v_4 e_5 = 0$ and $e_2 v = v_0 e_2 + (v_1 + v_2) e_4 + (v_3 + v_4) e_5 = 0$ force $v_0 = v_1 = v_2 = v_4 = 0$ and then $v_3 = 0$), and the principal ideals of basis elements are identical:
+\begin{itemize}
+\item $A e_1 = K\text{-}\mathrm{span}\{e_1, e_3, e_4, e_5\}$, containing $\{e_1, e_3, e_4, e_5\}$;
+\item $A e_2 = K\text{-}\mathrm{span}\{e_2, e_4, e_5\}$ (in $R^{(0)}$, $e_2^2 = e_4$ and $e_2 e_4 = e_5$ stay inside the same subspace), containing $\{e_2, e_4, e_5\}$;
+\item $A e_3 = K\text{-}\mathrm{span}\{e_3, e_5\}$, $A e_4 = K\text{-}\mathrm{span}\{e_4, e_5\}$, $A e_5 = K e_5$.
+
+\end{itemize}
+Thus both give the exact lattice $C_3 \times C_2$. Finally, in $R^{(0)}$, let $u = \alpha e_1 + \beta e_2 + \gamma e_3 + \delta e_4 + \eta e_5 \in \mathfrak{m}$ with $u^2 = 0$. The $e_3$-coordinate of $u^2$ is $\alpha^2 = 0$, giving $\alpha = 0$ (in every characteristic). Setting $\alpha = 0$, the $e_4$-coordinate of $u^2$ is $\beta^2 = 0$, giving $\beta = 0$ (again in every characteristic, including $\mathrm{char}(K) = 2$, because the cross term $2\alpha\beta e_4$ already vanishes once $\alpha = 0$).
+\end{proof}
+
+To distinguish all $m + 1$ tensor powers $(R^{(1)})^{\otimes k} \otimes_K (R^{(0)})^{\otimes (m-k)}$ ($0 \le k \le m$) purely in the language of unital rings, define for any commutative local ring $(R, \mathfrak{m}_R)$ and any integer $t \ge 0$ the intrinsic ring-theoretic property $\mathcal{P}_t(R)$:
+
+\begin{multline*}
+  \mathcal{P}_t(R) \iff \exists\, u_1, \ldots, u_t \in \mathfrak{m}_R \text{ such that } u_i^2 = 0 \text{ for all } 1 \le i \le t \text{ and} \\
+  \{u_i + \mathfrak{m}_R^2\}_{i=1}^t \text{ is linearly independent over } R/\mathfrak{m}_R \text{ in } \mathfrak{m}_R/\mathfrak{m}_R^2.
+\end{multline*}
+
+This invariant separates $(R^{(1)})^{\otimes k} \otimes_K (R^{(0)})^{\otimes (m-k)}$ in every characteristic. Indeed, for any $A = \bigotimes_{r=1}^m A_r$ with $A_r \in \{R^{(1)}, R^{(0)}\}$, write $u \in \mathfrak{M}$ modulo $\mathfrak{M}^2$ as
+
+\[
+  u \equiv \sum_{r=1}^m \bigl(\alpha_r x_{2r-2} + \beta_r x_{2r-1}\bigr) \pmod{\mathfrak{M}^2}.
+\]
+
+Applying each canonical projection $\pi_r : A \to A_r$ (constructed by iterating $p_L$ and $p_R$, sending all generators outside the $r$-th block to $0$) maps $u$ to $u_r \in \mathfrak{m}_{A_r}$ with $u_r \equiv \alpha_r e_1 + \beta_r e_2 \pmod{\mathfrak{m}_{A_r}^2}$ and $u_r^2 = \pi_r(u^2) = 0$ (indeed, the weaker condition $u_i^2 \in \mathfrak{m}_R^3$ already gives $u_r^2 \in \mathfrak{m}_{A_r}^3 = K e_5$, so the exact same $e_3$- and $e_4$-coordinate argument applies).
+\begin{itemize}
+\item For every block with $A_r = R^{(0)}$, Lemma~\ref{lem:blocks} gives $\alpha_r = \beta_r = 0$.
+\item For every block with $A_r = R^{(1)}$, the $e_3$-coordinate of $u_r^2 = 0$ gives $\alpha_r^2 = 0$, hence $\alpha_r = 0$.
+
+\end{itemize}
+Therefore \emph{every} square-zero element $u \in \mathfrak{M}$ satisfies
+
+\[
+  u \equiv \sum_{r : A_r = R^{(1)}} \beta_r x_{2r-1} \pmod{\mathfrak{M}^2},
+\]
+
+so the image in $\mathfrak{M}/\mathfrak{M}^2$ of $\{u \in \mathfrak{M} : u^2 = 0\}$ is contained in the $k$-dimensional $K$-subspace spanned by $\{x_{2r-1} + \mathfrak{M}^2 : A_r = R^{(1)}\}$---and in fact equals that $k$-dimensional subspace because each generator $x_{2r-1}$ with $A_r = R^{(1)}$ itself satisfies $x_{2r-1}^2 = 0$.
+
+\begin{theorem}[\leandecl{exists\lu nonisomorphic\lu same\lu lattice\lu family}]\label{thm:family}
+Let $K$ be any field and let $m \ge 1$ be an integer. For each $k \in \{0, 1, \ldots, m\}$, define $\mathcal{I}_{m, k} \subseteq K[x_0, \ldots, x_{2m-1}]$ as the iterated decoupled sum ideal
+
+\[
+  \mathcal{I}_{m, k} = \underbrace{Q^{(1)} \boxplus \cdots \boxplus Q^{(1)}}_{k \text{ factors}} \boxplus \underbrace{Q^{(0)} \boxplus \cdots \boxplus Q^{(0)}}_{m - k \text{ factors}}
+\]
+
+(or in the reverse factor order; they agree up to variable permutation), and let $A_{m, k} = P_{2m}/\mathcal{I}_{m, k}$. Then:
+\begin{enumerate}[label=(\arabic*)]
+\item For every $0 \le k \le m$, $\mathcal{I}_{m, k}$ is a unit-coefficient reduced Frobenius quotient with $\dim_K A_{m, k} = 6^m$, admitting a monomial lattice basis $B_{m, k}$ with $(B_{m, k}, \le) \cong (C_3 \times C_2)^m$. In particular, $(B_{m, j}, \le) \cong (B_{m, k}, \le)$ for all $0 \le j, k \le m$.
+\item For all $0 \le j, k \le m$, if $A_{m, j} \cong A_{m, k}$ as abstract unital rings, then $j = k$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) follows by induction on $m$ from Lemma~\ref{lem:blocks} and Lemma~\ref{lem:tensor} (Theorem~\ref{thm:prod}), with $\dim_K A_{m, k} = 6^m$.
+
+(2) Clearly $\mathcal{P}_t(R)$ is preserved under any unital ring isomorphism $\sigma : R \xrightarrow{\sim} R'$: since $R$ and $R'$ are local, $\sigma(\mathfrak{m}_R) = \mathfrak{m}_{R'}$, $\sigma(\mathfrak{m}_R^2) = \mathfrak{m}_{R'}^2$, $\sigma$ induces a field isomorphism $\bar{\sigma} : R/\mathfrak{m}_R \xrightarrow{\sim} R'/\mathfrak{m}_{R'}$ and a $\bar{\sigma}$-semilinear isomorphism $\mathfrak{m}_R/\mathfrak{m}_R^2 \xrightarrow{\sim} \mathfrak{m}_{R'}/\mathfrak{m}_{R'}^2$ preserving linear independence, and $\sigma(u_i)^2 = \sigma(u_i^2) = 0$. Moreover, for $A_{m, k}$ with residue field $A_{m, k}/\mathfrak{M} \cong K$, we have just established that $\{u + \mathfrak{M}^2 : u \in \mathfrak{M},\ u^2 = 0\}$ is precisely the $k$-dimensional $K$-subspace of $\mathfrak{M}/\mathfrak{M}^2$ spanned by the $k$ generators $\overline{x_{2r+1}} + \mathfrak{M}^2$ belonging to the $Q^{(1)}$ factors (checked inductively via the left and right retractions $p_L, p_R$ of Section~\ref{sec:allorders}.1). Thus $\mathcal{P}_t(A_{m, k})$ holds if and only if $t \le k$: for $t = k$, the $k$ generators $\overline{x_{2r+1}}$ witness $\mathcal{P}_k(A_{m, k})$ (being linearly independent modulo $\mathfrak{M}^2$ by Lemma~\ref{lem:filt}(1)); for $t > k$, no $t$ vectors inside a $k$-dimensional $K$-subspace can be $K$-linearly independent. Hence $A_{m, j} \cong A_{m, k}$ implies $\mathcal{P}_t(A_{m, j}) \iff \mathcal{P}_t(A_{m, k})$ for all $t$, forcing $j = k$.
+\end{proof}
+
+\begin{remark}\label{rem:blocks}
+Notice that in $\mathrm{char}(K) \ne 2$, $x_{2r+1}^2 - x_{2r} x_{2r+1} = (x_{2r+1} - \frac{1}{2} x_{2r})^2 - \frac{1}{4} x_{2r}^2$, whose square is proportional to $x_{2r}^2 \ne 0$ (not zero, since $x_{2r}$ has nilpotency index $3$ rather than $2$), and in $\mathrm{char}(K) = 2$ completing the square is obstructed outright; this is why $(R^{(1)}, R^{(0)})$ remains non-isomorphic over \emph{every} field $K$, including $\mathbb{C}$ and $\overline{\mathbb{F}_p}$, unlike $4$-dimensional pairs which merge over algebraically closed fields of characteristic $\ne 2$.
+\end{remark}
+
+\subsection{Sharp small-field uniqueness threshold ($\dim_K A \le 3$ vs. $\dim_K A = 4$)}\label{subsec:small}
+
+\begin{theorem}[\leandecl{sharp\lu determination\lu threshold\lu small\lu fields}]\label{thm:small}
+\begin{enumerate}[label=(\arabic*)]
+\item Let $K$ be any field, and let $I_1 \subseteq P_{n_1}$ and $I_2 \subseteq P_{n_2}$ be reduced Frobenius quotients with $\dim_K(P_{n_1}/I_1) = \dim_K(P_{n_2}/I_2) = d \le 3$. Then $P_{n_1}/I_1 \cong P_{n_2}/I_2$ as $K$-algebras.
+\item Over $K = \mathbb{F}_2$, the two unit-coefficient ideals
+   \[
+  I_1 = (x_0^2,\ x_1^2), \qquad I_2 = (x_0^2 - x_0 x_1,\ x_1^2) \subseteq \mathbb{F}_2[x_0, x_1]
+\]
+   are $4$-dimensional reduced Frobenius quotients admitting monomial lattice bases both order-isomorphic to the Boolean lattice $B_2$, and $\mathbb{F}_2[x_0, x_1]/I_1 \not\cong \mathbb{F}_2[x_0, x_1]/I_2$ as unital rings.
+\item Over $K = \mathbb{F}_3$, the two unit-coefficient ideals
+   \[
+  I_1' = (x_1^2 - x_0^2,\ x_0 x_1), \qquad I_2' = (x_0^2 + x_1^2,\ x_0 x_1) \subseteq \mathbb{F}_3[x_0, x_1]
+\]
+   are $4$-dimensional reduced Frobenius quotients admitting monomial lattice bases both order-isomorphic to $B_2$, and $\mathbb{F}_3[x_0, x_1]/I_1' \not\cong \mathbb{F}_3[x_0, x_1]/I_2'$ as unital rings.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) For any reduced Frobenius quotient $I \subseteq P_n$ of dimension $d \le 3$, Lemma~\ref{lem:filt}(1) gives $d = 1 + n + \dim_K(\mathfrak{m}^2) \le 3$ with $n \ge 1$. If $n \ge 2$, then $n = 2$, $d = 3$, and $\mathfrak{m}^2 = 0$, giving $\dim_K \mathrm{soc}(P_n/I) \ge 2$, impossible. Thus $n = 1$, and Proposition~\ref{prop:onevar} gives $I = (x_0^d)$ with $d \in \{2, 3\}$, so both $P_{n_1}/I_1$ and $P_{n_2}/I_2$ are $K$-algebra isomorphic to $K[t]/(t^d)$.
+
+(2) Set $A_1 = \mathbb{F}_2[x_0, x_1]/(x_0^2, x_1^2)$ and $A_2 = \mathbb{F}_2[x_0, x_1]/(x_0^2 - x_0 x_1, x_1^2)$. Both are certified by Lemma~\ref{lem:table} with basis $(e_0, e_1, e_2, e_3) = (\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_0 x_1})$, dimension $4$, socle $\mathbb{F}_2 e_3$, and divisibility lattice $B_2$ (note in $A_2$, $\overline{x_0^2 x_1} = \overline{x_0 x_1^2} = 0$, $\overline{x_0^3} = \overline{x_0^2 x_1} = 0$, $e_1^2 = e_1 e_2 = e_3$, $e_2^2 = 0$, $A_2 e_1 = \mathbb{F}_2 e_1 \oplus \mathbb{F}_2 e_3$, $A_2 e_2 = \mathbb{F}_2 e_2 \oplus \mathbb{F}_2 e_3$). Every $u = \alpha e_1 + \beta e_2 + \gamma e_3 \in \mathfrak{m}_1$ in $A_1$ satisfies
+
+\[
+  u^2 = \alpha^2 e_1^2 + 2\alpha\beta e_1 e_2 + \beta^2 e_2^2 = 0
+\]
+
+(since $2 = 0$ in $\mathbb{F}_2$ and $e_1^2 = e_2^2 = 0$), whereas in $A_2$ the element $\overline{x_0} \in \mathfrak{m}_2$ satisfies $\overline{x_0}^2 = \overline{x_0 x_1} = e_3 \ne 0$. Since any unital ring isomorphism $\sigma : A_1 \xrightarrow{\sim} A_2$ maps $\mathfrak{m}_1$ onto $\mathfrak{m}_2$ and preserves $u^2 = 0$, no such isomorphism exists.
+
+(3) Set $A_1' = \mathbb{F}_3[x_0, x_1]/(x_1^2 - x_0^2, x_0 x_1)$ and $A_2' = \mathbb{F}_3[x_0, x_1]/(x_0^2 + x_1^2, x_0 x_1)$ (note $x_0^2 + x_1^2$ has coefficients in $\{1\} \subseteq \{-1, 1\}$). Both are certified by Lemma~\ref{lem:table} with basis $(e_0, e_1, e_2, e_3) = (\overline{1}, \overline{x_0}, \overline{x_1}, \overline{x_0^2})$, dimension $4$, socle $\mathbb{F}_3 e_3$, and lattice $B_2$ (in $A_2'$, $e_1^2 = e_3$, $e_2^2 = -e_3$, $e_1 e_2 = 0$, so $e_3 = e_1^2 = (-e_2) e_2$ lies below both $e_1$ and $e_2$, with $\mathfrak{m}_2'^3 = 0$). In $A_2'$, the element $v = e_1 + e_2 \in \mathfrak{m}_2' \setminus \mathfrak{m}_2'^2$ satisfies
+
+\[
+  v^2 = e_1^2 + 2 e_1 e_2 + e_2^2 = e_3 + 0 - e_3 = 0.
+\]
+
+By contrast, in $A_1'$, for every $u = \alpha e_1 + \beta e_2 + \gamma e_3 \in \mathfrak{m}_1'$ ($\alpha, \beta, \gamma \in \mathbb{F}_3$) with $u^2 = 0$, using $\mathfrak{m}_1'^3 = 0$, $e_1 e_2 = 0$, and $e_2^2 = e_1^2 = e_3$, we obtain
+
+\[
+  0 = u^2 = (\alpha^2 + \beta^2) e_3,
+\]
+
+so $\alpha^2 + \beta^2 = 0$ in $\mathbb{F}_3$. Since the squares in $\mathbb{F}_3$ are $\{0, 1\}$, testing $(\alpha, \beta) \in \mathbb{F}_3^2$ forces $\alpha = \beta = 0$ (as $-1$ is a non-square in $\mathbb{F}_3$), so $u = \gamma e_3 \in \mathfrak{m}_1'^2$. Because the existence of $v \in \mathfrak{m} \setminus \mathfrak{m}^2$ with $v^2 = 0$ is preserved under every unital ring isomorphism between local rings, $A_1' \not\cong A_2'$ as unital rings.
+\end{proof}
+
+\begin{remark}\label{rem:small}
+More generally, over any finite field $\mathbb{F}_q$: if $q$ is even, $(x_0^2, x_1^2)$ and $(x_0^2 - x_0 x_1, x_1^2)$ give non-isomorphic $4$-dimensional realizations of $B_2$; if $q$ is odd, $(x_0^2 - x_1^2, x_0 x_1)$ and $(x_0^2 - \nu x_1^2, x_0 x_1)$ (for any non-square $\nu \in \mathbb{F}_q^\times$, classifying anisotropic vs. hyperbolic binary quadratic forms over $\mathbb{F}_q$) give non-isomorphic $4$-dimensional realizations of $B_2$, with $\nu = -1$ unit-coefficient whenever $q \equiv 3 \pmod{4}$. Thus over \emph{every} finite field $\mathbb{F}_q$, $d = 4$ is the exact dimension at which the divisibility lattice ceases to determine the Frobenius quotient up to isomorphism, whereas Theorem~\ref{thm:family} shows that by dimension $6$ non-determination occurs over \emph{every} field $K$ whatsoever, and with arbitrarily high multiplicity in dimension $6^m$.
+\end{remark}
+
+\section{Formal verification in Lean 4}\label{sec:lean}
+
+All definitions, auxiliary results, and main theorems of this paper are
+verified in Lean~4 over Mathlib in \texttt{Mathoverflow377654.lean} ($9{,}665$
+lines, inside the \texttt{Mathoverflow377654} namespace). Every exported
+theorem is proved without unproved assumptions, reflection tactics, or
+heartbeat overrides, and depends solely on the standard axioms
+\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}.
+Tables~\ref{tab:defs} and~\ref{tab:thms} record the exact correspondence with
+all $21$ public definitions and inductive types and all $14$ exported theorems
+in \texttt{Mathoverflow377654.lean}.
+
+\begin{table}[htbp]
+\centering
+\caption{Verified public definitions and inductive types in
+\texttt{Mathoverflow377654.lean}.}\label{tab:defs}
+\footnotesize
+\begin{tabular}{@{}llr@{}}
+\toprule
+Lean declaration & Mathematical object & Line \\
+\midrule
+\leandecl{augIdeal} & Augmentation ideal $J = (x_0, \ldots, x_{n-1}) \subseteq P_n$ & 61 \\
+\leandecl{ringSocle} & Ring-theoretic socle $\mathrm{soc}(A)$ & 65 \\
+\leandecl{IsFrobeniusQuotient} & Frobenius quotient ($n \ge 1$, $I \subseteq J^2$, $\dim_K A < \infty$, $\dim_K \mathrm{soc}(A) = 1$) & 69 \\
+\leandecl{IsFrobeniusLinearForm} & Nondegenerate $K$-linear Frobenius form $\lambda : A \to K$ & 76 \\
+\leandecl{IsUnitCoeffIdeal} & Ideal generated in $J^2$ with nonzero coefficients in $\{-1, 1\}$ & 82 \\
+\leandecl{IsMonomialKBasis} & Monomial $K$-basis of $P_n/I$ containing $\overline{1}$ and $\overline{x_0}, \ldots, \overline{x_{n-1}}$ & 90 \\
+\leandecl{IsUnrestrictedMonomialKBasis} & Arbitrary monomial $K$-basis without prescribed generators & 100 \\
+\leandecl{divLe} & Principal-ideal divisibility $a \le b \iff a \in Ab$ & 108 \\
+\leandecl{monDivLe} & Monomial-multiple divisibility $a = \overline{x^u} b$ & 111 \\
+\leandecl{scalarMonDivLe} & Scalar-monomial divisibility $a = c\,\overline{x^u} b$ ($c \in K^\times$) & 117 \\
+\leandecl{IsLatticeUnder} & Lattice partial-order predicate on $(B, r)$ & 123 \\
+\leandecl{HasMonomialLatticeBasis} & Existence of a monomial lattice basis under \leandecl{divLe} & 131 \\
+\leandecl{HasRawMonomialLatticeBasis} & Existence of a raw exponent lattice basis $S \subseteq \mathbb{N}^n$ & 138 \\
+\leandecl{maxIdealQuot} & Maximal ideal $\mathfrak{m} = J/I$ of $P_n/I$ & 147 \\
+\leandecl{HasSocleDegree} & Exact socle degree $s$ ($\mathfrak{m}^s \ne 0$, $\mathfrak{m}^{s+1} = 0$) & 152 \\
+\leandecl{OrderIsoSet} & Order isomorphism between subsets with binary relations & 157 \\
+\leandecl{IsRealizableLattice} & Realizability of $L$ by a reduced Frobenius quotient over $K$ & 162 \\
+\leandecl{IsUnitCoeffRealizableLattice} & Realizability of $L$ by a $\{-1, 1\}$-coefficient quotient over $K$ & 169 \\
+\leandecl{exclusiveLower} & Exclusive lower set $E(c)$ of a coatom $c \lessdot \top$ & 176 \\
+\leandecl{StackedDiamond} & Seven-element carrier of the stacked diamond $B_2 \circ B_2$ & 181 \\
+\leandecl{stackedDiamondLe} & Partial-order relation on \leandecl{StackedDiamond} & 191 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+\centering
+\caption{Verified exported theorems in
+\texttt{Mathoverflow377654.lean}.}\label{tab:thms}
+\footnotesize
+\begin{tabular}{@{}llr@{}}
+\toprule
+Paper reference & Lean theorem & Line \\
+\midrule
+Proposition~\ref{prop:frob} &
+  \leandecl{isFrobeniusQuotient\lu iff\lu local\lu frobenius} & 744 \\
+Theorem~\ref{thm:Id} &
+  \leandecl{exists\lu unitCoeff\lu counterexample\lu of\lu six\lu le} & 3511 \\
+Theorem~\ref{thm:le5}, Corollary~\ref{cor:sharp} &
+  \leandecl{sharp\lu dimension\lu threshold} & 3525 \\
+Corollary~\ref{cor:sharp} (disproof) &
+  \leandecl{not\lu mathoverflow\lu 377654} & 3539 \\
+Theorem~\ref{thm:allorders} &
+  \leandecl{no\lu lattice\lu basis\lu all\lu orders} & 4881 \\
+Proposition~\ref{prop:socle} &
+  \leandecl{sharp\lu socle\lu degree\lu and\lu generators} & 5504 \\
+Theorem~\ref{thm:excl} &
+  \leandecl{exclusiveCoatom\lu isChain\lu of\lu realizable} & 5616 \\
+Theorem~\ref{thm:prod} &
+  \leandecl{realizable\lu prod} & 5737 \\
+Theorem~\ref{thm:class6} &
+  \leandecl{realizable\lu lattice\lu iff\lu of\lu card\lu le\lu six} & 7030 \\
+Corollary~\ref{cor:dual} &
+  \leandecl{exists\lu realizable\lu orderDual\lu not\lu realizable} & 7336 \\
+Theorem~\ref{thm:stacked} &
+  \leandecl{not\lu realizable\lu stacked\lu diamond} & 7554 \\
+Theorem~\ref{thm:atoms} &
+  \leandecl{exists\lu realizable\lu more\lu atoms\lu than\lu coatoms} & 8252 \\
+Theorem~\ref{thm:family} &
+  \leandecl{exists\lu nonisomorphic\lu same\lu lattice\lu family} & 9095 \\
+Theorem~\ref{thm:small} &
+  \leandecl{sharp\lu determination\lu threshold\lu small\lu fields} & 9494 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\begin{thebibliography}{99}
+
+\bibitem{AE25}
+G.~Agnarsson and N.~Epstein, \emph{On posets, monomial ideals, Gorenstein
+ideals and their combinatorics}, Order \textbf{42} (2025), no.~1, 59--85,
+\texttt{doi:10.1007/s11083-024-09669-7}.
+
+\bibitem{Bas63}
+H.~Bass, \emph{On the ubiquity of Gorenstein rings}, Math. Z. \textbf{82}
+(1963), no.~1, 8--28, \texttt{doi:10.1007/BF01112819}.
+
+\bibitem{Bei93}
+M.~B. Beintema, \emph{A note on Artinian Gorenstein algebras defined by
+monomials}, Rocky Mountain J. Math. \textbf{23} (1993), no.~1, 1--3,
+\texttt{doi:10.1216/rmjm/1181072606}.
+
+\bibitem{BH98}
+W.~Bruns and J.~Herzog, \emph{Cohen--Macaulay Rings}, revised~ed., Cambridge
+Stud. Adv. Math., vol.~39, Cambridge Univ. Press, Cambridge, 1998,
+\texttt{doi:10.1017/CBO9780511608681}.
+
+\bibitem{Eis95}
+D.~Eisenbud, \emph{Commutative Algebra with a View Toward Algebraic Geometry},
+Grad. Texts in Math., vol.~150, Springer-Verlag, New York, 1995,
+\texttt{doi:10.1007/978-1-4612-5350-1}.
+
+\bibitem{ES96}
+D.~Eisenbud and B.~Sturmfels, \emph{Binomial ideals}, Duke Math. J.
+\textbf{84} (1996), no.~1, 1--45,\hfil\break
+\texttt{doi:10.1215/S0012-7094-96-08401-X}.
+
+\bibitem{Gra11}
+G.~Gr\"atzer, \emph{Lattice Theory: Foundation}, Birkh\"auser/Springer, Basel,
+2011, \texttt{doi:10.1007/978-3-0348-0018-1}.
+
+\bibitem{Lam99}
+T.~Y. Lam, \emph{Lectures on Modules and Rings}, Grad. Texts in Math.,
+vol.~189, Springer-Verlag, New York, 1999,
+\texttt{doi:10.1007/978-1-4612-0525-8}.
+
+\bibitem{Mac27}
+F.~S. Macaulay, \emph{Some properties of enumeration in the theory of modular
+systems}, Proc. London Math. Soc. (2) \textbf{26} (1927), no.~1, 531--555,
+\texttt{doi:10.1112/plms/s2-26.1.531}.
+
+\bibitem{Mar20}
+Mare, \emph{Do Frobenius algebras have a lattice basis and what lattices do
+appear?}, MathOverflow question~377654, asked and edited November~28, 2020
+(with comment~958116 by Zach Teitler, November~28, 2020),
+\url{https://mathoverflow.net/questions/377654}.
+
+\bibitem{Poo08}
+B.~Poonen, \emph{Isomorphism types of commutative algebras of finite rank over
+an algebraically closed field}, in \emph{Computational Arithmetic Geometry},
+Contemp. Math., vol.~463, Amer. Math. Soc., Providence, RI, 2008,
+pp.~111--120, \texttt{doi:10.1090/conm/463/09050}.
+
+\bibitem{Sta78}
+R.~P. Stanley, \emph{Hilbert functions of graded algebras}, Adv. Math.
+\textbf{28} (1978), no.~1, 57--83,\hfil\break
+\texttt{doi:10.1016/0001-8708(78)90045-2}.
+
+\end{thebibliography}
+
+\end{document}
