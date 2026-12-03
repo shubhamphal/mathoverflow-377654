@@ -10,6 +10,8 @@ import Mathlib.Tactic.Ring
 
 @[expose] public section
 
+set_option maxSynthPendingDepth 3
+
 namespace Mathoverflow377654
 
 universe u v
