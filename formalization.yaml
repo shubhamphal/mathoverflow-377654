@@ -1,0 +1,181 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Monomial Lattice Bases and Realizable Divisibility Lattices of Commutative Local Frobenius Algebras (MathOverflow 377654)"
+  description: >-
+    Complete Lean 4 resolution of MathOverflow question 377654 (posed by Mare
+    on November 28, 2020, with comment 958116 by Zach Teitler), together with
+    the companion AMS LaTeX paper in paper/mathoverflow_377654.tex. For reduced
+    finite-dimensional commutative Frobenius quotients A = K[x_0, ..., x_{n-1}]/I
+    over an arbitrary field K (n >= 1, I <= J^2, dim_K soc(A) = 1), proves the
+    equivalence with local K-algebras admitting a nondegenerate Frobenius linear
+    form, establishes the sharp existence threshold dim_K A <= 5 (constructing
+    d-dimensional unit-coefficient counterexamples I_d = (x_0^{d-4} - x_1^2,
+    x_0^2 x_1) for all d >= 6 and refuting Question 1 over F_2, F_3, and every
+    field K), proves simultaneous failure across all four natural monomial
+    divisibility orders on (9 * 2^{n-2})-dimensional complete intersections for
+    all n >= 2, establishes the sharp (n, s) generator-count and socle-degree
+    dichotomy (n = 1 or s = 2), proves coatomicity, the exclusive-coatom chain
+    law, and product closure for realizable lattices, classifies all 24 finite
+    lattices of cardinality 2 <= |L| <= 6 (18 unit-coefficient realizable, 6
+    non-realizable, demonstrating failure of order-duality closure), proves
+    non-realizability of the 7-element stacked diamond B_2 o B_2 and constructs
+    an 8-element realizable lattice with 4 atoms and 3 coatoms, and resolves
+    non-determination of A by its lattice via arbitrarily large pairwise
+    non-isomorphic families and the sharp small-field threshold dim_K A <= 3
+    versus dim_K A = 4 over F_2 and F_3.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.AC", "math.CO", "math.RA"]
+  msc2020: ["13H10", "06B05", "06B15", "13E10", "16L60"]
+
+sources:
+  - title: "Monomial Lattice Bases and Realizable Divisibility Lattices of Commutative Local Frobenius Algebras"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/mathoverflow_377654.tex"
+    relationship: "other"
+    note: "Original complete resolution of MathOverflow question 377654 uniformly over every field K, combining characteristic-free integral upper-triangular multiplication-table certification, sharp dimension and socle-degree thresholds, simultaneous four-order obstructions, complete classification of realizable finite lattices of size <= 6, the 7-element stacked-diamond Macaulay persistence obstruction, an 8-element 4-atom 3-coatom realization, and non-isomorphic families sharing a divisibility lattice; formalized in Mathoverflow377654.lean with AMS paper paper/mathoverflow_377654.{tex,pdf}."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Do Frobenius algebras have a lattice basis and what lattices do appear?"
+    authors:
+      - "Mare"
+    type: "website"
+    location: "https://mathoverflow.net/questions/377654"
+    relationship: "background"
+    note: "Source MathOverflow question 377654 (asked and edited November 28, 2020; comment 958116 by Zach Teitler, November 28, 2020), asking whether every reduced finite-dimensional commutative Frobenius quotient K[x_1, ..., x_n]/I (for F_2, F_3, or unit-coefficient ideals) admits a monomial K-basis containing 1, x_1, ..., x_n forming a lattice under divisibility, which finite lattices appear, and whether the lattice determines the algebra."
+    license: "CC-BY-SA-4.0"
+    author_endorsement: "not-contacted"
+  - title: "A note on Artinian Gorenstein algebras defined by monomials"
+    authors:
+      - "M. B. Beintema"
+    type: "paper"
+    location: "Rocky Mountain J. Math. 23 (1993), no. 1, 1-3 (doi:10.1216/rmjm/1181072606)"
+    relationship: "background"
+    note: "Classical characterization of monomial Artinian Gorenstein quotients as pure-power complete intersections, corresponding to products of finite chains."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: "Gemini multi-agent system performing commutative-algebraic and lattice-theoretic proof discovery, Lean 4 formalization over Mathlib, independent referee and comparator verification, and companion AMS LaTeX paper authoring."
+      cost:
+        spend_usd: "not tracked"
+        hardware: "cloud compute"
+      prompting_notes: "Problem sourced from Mare's MathOverflow question 377654 (November 2020, with comment 958116 by Zach Teitler); formalized over Mathlib without sorry, decide, native_decide, heartbeat overrides, or custom axioms, and verified independently."
+  spend_usd: "not tracked"
+  notes: "Human author directed problem selection, prior-art verification, and submission review; Gemini agents discovered the sharp d <= 5 and (n, s) thresholds, the all-orders d = 9 complete-intersection counterexample, the |L| <= 6 lattice classification, the 7-element stacked-diamond Macaulay persistence obstruction, the 8-element atom-excess witness, and the ring-isomorphism non-determination families, wrote Mathoverflow377654.lean, and prepared paper/mathoverflow_377654.tex."
+
+fidelity:
+  divergences: >-
+    None. Polynomial variables are indexed by Fin n (0-based) with augmentation
+    ideal augIdeal K n = (x_0, ..., x_{n-1}), reduced Frobenius quotients
+    require n >= 1, I <= (augIdeal K n)^2, finite K-dimension, and one-dimensional
+    ring-theoretic socle (proved equivalent in isFrobeniusQuotient_iff_local_frobenius
+    to locality together with a nondegenerate Frobenius linear form), monomial
+    K-bases contain 1 and all x_i, and principal-ideal divisibility divLe places
+    1 at top in exact agreement with Mare's pentagon and Boolean examples. In
+    addition to refuting Question 1 over both F_2 and F_3 (and all fields K via
+    unit-coefficient ideals), no_lattice_basis_all_orders simultaneously rules
+    out unrestricted monomial lattice bases under divLe, monDivLe,
+    scalarMonDivLe, and coordinatewise raw exponent divisibility.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: "Verified via the Lean 4 kernel and comparator across all fourteen exported theorems (zero sorry, zero decide or native_decide, zero maxHeartbeats overrides, depending solely on propext, Classical.choice, and Quot.sound), independent finite-algebra and lattice verification of every structure-constant table, divisibility poset, 24-lattice classification up to size 6, and isomorphism invariant, and programmatic alignment and citation checks against paper/mathoverflow_377654.tex."
+
+alignment:
+  namespace: "Mathoverflow377654"
+  statements:
+    - source: "Theorem A(1) and Proposition 2.2 (paper/mathoverflow_377654.tex); equivalence of reduced Frobenius quotients with local Frobenius K-algebras"
+      lean: "Mathoverflow377654.isFrobeniusQuotient_iff_local_frobenius"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Proves that under n >= 1, I <= J^2, and finite K-dimension, dim_K soc(P_n/I) = 1 holds iff P_n/I is local and admits a nondegenerate Frobenius linear form."
+    - source: "Theorem A(3) and Theorem 4.2 (paper/mathoverflow_377654.tex); unit-coefficient counterexamples I_d = (x_0^{d-4} - x_1^2, x_0^2 x_1) in every dimension d >= 6"
+      lean: "Mathoverflow377654.exists_unitCoeff_counterexample_of_six_le"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Constructs for every field K and every d >= 6 a d-dimensional unit-coefficient reduced Frobenius quotient in K[x_0, x_1] admitting no monomial lattice basis."
+    - source: "Theorem A(4) and Corollary 4.3 (paper/mathoverflow_377654.tex); sharp dimension threshold d <= 5 over every field K"
+      lean: "Mathoverflow377654.sharp_dimension_threshold"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Proves that for every field K and d >= 2, every d-dimensional reduced Frobenius quotient over K has a monomial lattice basis iff d <= 5."
+    - source: "Theorem A(4) and Corollary 4.3 (paper/mathoverflow_377654.tex); negative answer to Question 1 of MathOverflow 377654 over F_2, F_3, and every field K"
+      lean: "Mathoverflow377654.not_mathoverflow_377654"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Refutes universal existence of monomial lattice bases over ZMod 2, over ZMod 3, and via a 6-dimensional unit-coefficient two-variable quotient over every field K."
+    - source: "Theorem B(1) and Theorem 5.2 (paper/mathoverflow_377654.tex); simultaneous failure across divLe, monDivLe, scalarMonDivLe, and raw exponent divisibility"
+      lean: "Mathoverflow377654.no_lattice_basis_all_orders"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Proves that for every field K and n >= 2, J_n = (x_0 x_1^2, x_0^3 - x_1^3, x_2^2, ..., x_{n-1}^2) has dimension 9 * 2^{n-2} and no unrestricted or raw monomial lattice basis under any of the four orders."
+    - source: "Theorem B(2) and Proposition 5.3 (paper/mathoverflow_377654.tex); sharp generator-count and socle-degree dichotomy (n = 1 or s = 2 versus n >= 2 and s >= 3)"
+      lean: "Mathoverflow377654.sharp_socle_degree_and_generators"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Proves universal existence for n = 1 and s = 2 (realizing M_n on D_n and refuting Teitler's s >= n heuristic) and constructs unit-coefficient counterexamples G_{n, s} of dimension n + s + 1 and socle degree s for all n >= 2, s >= 3."
+    - source: "Theorem C(1) and Theorem 6.1 (paper/mathoverflow_377654.tex); cardinality bound, coatomicity, and exclusive-coatom chain law for realizable posets"
+      lean: "Mathoverflow377654.exclusiveCoatom_isChain_of_realizable"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Proves that every realizable finite poset with top has size >= 2, is coatomic, and has linearly ordered exclusive lower set E(c) for every coatom c."
+    - source: "Theorem C(2) and Theorem 6.3 (paper/mathoverflow_377654.tex); closure of realizable and unit-coefficient realizable posets under direct products"
+      lean: "Mathoverflow377654.realizable_prod"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Proves via decoupled sum ideals I_1 + I_2 (tensor products over K) that L_1 x L_2 is (unit-coefficient) realizable whenever L_1 and L_2 are."
+    - source: "Theorem C(3) and Theorem 6.6 (paper/mathoverflow_377654.tex); complete classification of realizable finite lattices of cardinality <= 6"
+      lean: "Mathoverflow377654.realizable_lattice_iff_of_card_le_six"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Proves equivalence of unit-coefficient realizability, realizability, and the exclusive-coatom chain law (with |L| >= 2 and coatomicity) for all finite lattices with |L| <= 6 (18 of 24 types)."
+    - source: "Theorem C(4) and Corollary 6.7 (paper/mathoverflow_377654.tex); non-closure of realizable lattices under order duality"
+      lean: "Mathoverflow377654.exists_realizable_orderDual_not_realizable"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Exhibits the 6-element lattice 1 + N_5, which is unit-coefficient realizable over every field K while its order dual N_5 + 1 is realizable over no field."
+    - source: "Theorem D(1) and Theorem 7.1 (paper/mathoverflow_377654.tex); non-realizability of the 7-element stacked diamond B_2 o B_2"
+      lean: "Mathoverflow377654.not_realizable_stacked_diamond"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Proves that StackedDiamond satisfies coatomicity and the exclusive-coatom chain law yet is non-realizable over every field K by a Macaulay persistence obstruction."
+    - source: "Theorem D(2) and Theorem 7.3 (paper/mathoverflow_377654.tex); 8-element unit-coefficient realizable lattice with 4 atoms and 3 coatoms"
+      lean: "Mathoverflow377654.exists_realizable_more_atoms_than_coatoms"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Certifies a non-homogeneous 3-variable unit-coefficient reduced Frobenius quotient of dimension 8 whose monomial lattice basis has 4 atoms and 3 coatoms."
+    - source: "Theorem E(1) and Theorem 8.2 (paper/mathoverflow_377654.tex); arbitrarily large pairwise ring-non-isomorphic families sharing the lattice (C_3 x C_2)^m"
+      lean: "Mathoverflow377654.exists_nonisomorphic_same_lattice_family"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Constructs for every field K and m >= 1 a family of m + 1 unit-coefficient reduced Frobenius quotients of dimension 6^m sharing lattice (C_3 x C_2)^m that are pairwise non-isomorphic as unital rings."
+    - source: "Theorem E(2) and Theorem 8.4 (paper/mathoverflow_377654.tex); sharp small-field determination threshold (dim <= 3 uniqueness versus dim = 4 non-uniqueness over F_2 and F_3)"
+      lean: "Mathoverflow377654.sharp_determination_threshold_small_fields"
+      module: "Mathoverflow377654"
+      status: "proved"
+      note: "Proves K-algebra uniqueness for dim_K A <= 3 over every field K and exhibits pairs of ring-non-isomorphic 4-dimensional unit-coefficient Frobenius quotients sharing B_2 over ZMod 2 and ZMod 3."
+
+acknowledgements: >-
+  Mare, for posing MathOverflow question 377654; Zach Teitler, for comment
+  958116 discussing socle degree and Artinian Gorenstein structure; and the
+  Lean 4 and Mathlib communities, for the commutative-algebra, linear-algebra,
+  and Artinian-ring libraries underlying this formalization.

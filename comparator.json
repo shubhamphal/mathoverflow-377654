@@ -1,0 +1,26 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "Mathoverflow377654.isFrobeniusQuotient_iff_local_frobenius",
+    "Mathoverflow377654.exists_unitCoeff_counterexample_of_six_le",
+    "Mathoverflow377654.sharp_dimension_threshold",
+    "Mathoverflow377654.not_mathoverflow_377654",
+    "Mathoverflow377654.no_lattice_basis_all_orders",
+    "Mathoverflow377654.sharp_socle_degree_and_generators",
+    "Mathoverflow377654.exclusiveCoatom_isChain_of_realizable",
+    "Mathoverflow377654.realizable_prod",
+    "Mathoverflow377654.realizable_lattice_iff_of_card_le_six",
+    "Mathoverflow377654.exists_realizable_orderDual_not_realizable",
+    "Mathoverflow377654.not_realizable_stacked_diamond",
+    "Mathoverflow377654.exists_realizable_more_atoms_than_coatoms",
+    "Mathoverflow377654.exists_nonisomorphic_same_lattice_family",
+    "Mathoverflow377654.sharp_determination_threshold_small_fields"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "enable_nanoda": true
+}
