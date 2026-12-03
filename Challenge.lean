@@ -5,6 +5,8 @@ public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 public import Mathlib.RingTheory.Artinian.Ring
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
+import Mathlib.RingTheory.Finiteness.Nakayama
+import Mathlib.Tactic.Ring
 
 @[expose] public section
 
